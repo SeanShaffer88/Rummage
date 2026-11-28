@@ -2,6 +2,9 @@
 """Rummage local gate: compile-all, TOC lint, file headers, tests, optional luacheck.
 Usage: python3 -I tools/check.py        (exit code 0 = clean)
 Needs: python3, lupa (pip install lupa). luacheck is run only when installed."""
+import argparse
+import contextlib
+import json
 import os
 import re
 import shutil
@@ -57,6 +60,14 @@ def toc_lint():
         if not os.path.exists(os.path.join(ADDON, doc)):
             fail("missing " + doc)
     ok("TOC lint (%d files, version %s, build %s)" % (len(files), meta.get("Version"), meta.get("X-Build")))
+    return {
+        "files": len(files), "version": meta.get("Version"), "build": meta.get("X-Build"),
+        "interface": meta.get("Interface"), "load_order": files,
+        "saved_variables": [name.strip() for name in meta.get("SavedVariables", "").split(",") if name.strip()],
+        "saved_variables_per_character": [
+            name.strip() for name in meta.get("SavedVariablesPerCharacter", "").split(",") if name.strip()
+        ],
+    }
 
 
 def headers():
@@ -80,16 +91,43 @@ def luacheck():
         fail("luacheck reported issues")
 
 
-def main():
-    toc_lint()
+def run_checks(as_json):
+    metadata = toc_lint()
     headers()
     luacheck()
-    r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tests", "run.py")])
+    r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tests", "run.py")],
+                       capture_output=as_json, text=as_json, encoding="utf-8" if as_json else None, errors="replace" if as_json else None,
+                       env={**os.environ, "PYTHONIOENCODING": "utf-8"} if as_json else None)
+    if as_json:
+        if r.stdout:
+            print(r.stdout, end="")
+        if r.stderr:
+            print(r.stderr, end="")
     if r.returncode != 0:
         fail("tests/run.py failed")
     print()
     print("GATE:", "FAILED (%d)" % len(problems) if problems else "clean")
-    return 1 if problems else 0
+    return {"ok": not problems, "addon": metadata, "problems": problems, "test_exit_code": r.returncode}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Check the addon outside World of Warcraft.")
+    parser.add_argument("--json", action="store_true", help="Write one JSON report to stdout and test logs to stderr")
+    parser.add_argument("--metadata", action="store_true", help="Check and list addon metadata without running Lua")
+    args = parser.parse_args()
+    problems.clear()
+    if args.metadata:
+        with contextlib.redirect_stdout(sys.stderr):
+            metadata = toc_lint()
+        print(json.dumps({"ok": not problems, "addon": metadata, "problems": problems, "lua_checked": False}))
+        return 1 if problems else 0
+    if args.json:
+        with contextlib.redirect_stdout(sys.stderr):
+            report = run_checks(as_json=True)
+        print(json.dumps(report))
+    else:
+        report = run_checks(as_json=False)
+    return 0 if report["ok"] else 1
 
 
 if __name__ == "__main__":

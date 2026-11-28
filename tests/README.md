@@ -57,3 +57,11 @@ source/cursor/destination execution, eager/deferred split timing, live deficit a
 metadata changes. Rule/Vendor/Forecast and all four native Planning views are
 covered, including font sizes 6..24 and explicit Unknown quantities. Publisher
 checks remain the separate 19-case offline suite. No 1.13.0 live checks were run.
+
+For a local tool, run `python -I tools/check.py --json` from the repository
+root. The report includes the addon version, expected game build, any problems,
+and the test exit code. Check logs go to standard error, so tools can parse the
+single report on standard output. This checks the source against a simulated
+client; it does not interact with a running game or its saved settings.
+
+Run `python -I tools/check.py --metadata` to inspect the addon's build, file load order, and saved-setting names without running Lua or reading player settings. This prints one JSON report.
