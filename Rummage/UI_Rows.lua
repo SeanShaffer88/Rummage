@@ -104,6 +104,7 @@ btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		if self.rummageRow then UI:Highlight(self.rummageRow, false) end
 	end)
 	btn:HookScript("OnClick", function(self, button)
+		if not InCombatLockdown() then R.gamepadUI = UI; R:Fire("GAMEPAD_CONTEXT_CHANGED") end
 		if IsAltKeyDown() and self.rummageEntry then
 			if GetCursorInfo() then ClearCursor() end
 			if button == "RightButton" then R.Junk:Toggle(self.rummageEntry)

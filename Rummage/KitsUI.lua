@@ -44,6 +44,7 @@ function U:Create()
  if self.frame then return end
  local f = CreateFrame("Frame", "RummageKitsFrame", UIParent, R.API.Backdrop); self.frame = f; f:Hide(); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
  table.insert(UISpecialFrames, "RummageKitsFrame")
+ R:WatchGamepadSurface(f)
  self.title, self.status = text(f, "Account-Wide Kits"), text(f, ""); self.status:SetWordWrap(true)
  self.close = button(f, "Close", function() f:Hide() end)
  local function edit(label)

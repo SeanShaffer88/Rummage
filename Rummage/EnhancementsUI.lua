@@ -245,6 +245,7 @@ function Tools:Create()
 	if self.frame then return end
 	W = R.Widgets
 	local f = CreateFrame("Frame", "RummageToolsFrame", UIParent, R.API.Backdrop)
+	R:WatchGamepadSurface(f)
 	f:SetSize(WIDTH, HEIGHT); f:SetFrameStrata("DIALOG"); f:SetToplevel(true)
 	f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
 	f:SetScript("OnDragStart", f.StartMoving)

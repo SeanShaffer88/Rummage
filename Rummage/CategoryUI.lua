@@ -48,6 +48,7 @@ function U:Create()
  if self.frame then return end
  local f = CreateFrame("Frame", "RummageCategoryToolsFrame", UIParent, R.API.Backdrop)
  self.frame = f; f:Hide(); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
+ R:WatchGamepadSurface(f)
  f:SetMovable(true); f:RegisterForDrag("LeftButton"); f:SetScript("OnDragStart", function() f:StartMoving() end); f:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
  table.insert(UISpecialFrames, "RummageCategoryToolsFrame")
  self.title = text(f, "Category Tools")

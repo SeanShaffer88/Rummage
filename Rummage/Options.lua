@@ -540,6 +540,7 @@ local TABS = {
 function O:Create()
 	W = R.Widgets
 	local f = CreateFrame("Frame", "RummageOptions", UIParent, API.Backdrop)
+	R:WatchGamepadSurface(f)
 	f:SetSize(WIDTH, HEIGHT)
 	f:SetPoint("CENTER")
 	f:SetFrameStrata("DIALOG")

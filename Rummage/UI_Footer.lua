@@ -203,7 +203,7 @@ function UI:LayoutFooter(buttons, busy)
  local responsive = self:ResponsiveChrome()
  local control = responsive and math.max(22, R.settings.fontSize + 8) or 22
  local available = math.max(1, self.frame:GetWidth() - W:Pad() * 2 - 28)
- local defaults = { [self.btnSell] = 74, [self.btnRestack] = 60, [self.btnSort] = 46, [self.btnTransfer] = 70 }
+ local defaults = { [self.btnSell] = 74, [self.btnRestack] = 60, [self.btnSort] = 46, [self.btnTransfer] = 70, [self.btnPadFocus] = 94 }
  local right, row, prev = available, 0, nil
  local bounds = {}
  for i = #buttons, 1, -1 do
@@ -323,6 +323,9 @@ function UI:UpdateFooter()
 	local merchant = R.Junk.MerchantOpen()
 	local buttons = wipe(self.footerButtons or {})
 	self.footerButtons = buttons
+	local controller = R.settings.gamepadNav and self.GamePadOn and self.GamePadOn()
+	self.btnPadFocus:SetShown(controller and true or false)
+	if controller then buttons[#buttons + 1] = self.btnPadFocus end
 	self.btnSell:SetShown(interactive and self.view == "bags" and merchant)
 	if self.btnSell:IsShown() then buttons[#buttons + 1] = self.btnSell end
 	self.btnRestack:SetShown(interactive)

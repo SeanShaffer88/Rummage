@@ -434,6 +434,7 @@ function W:EditBox(parent, width, height)
 	e:SetAutoFocus(false)
 	e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	e:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+	if R.RegisterGamepadEdit then R:RegisterGamepadEdit(e) end
 	return e
 end
 
@@ -462,6 +463,7 @@ function W:Menu(anchor, items, point, relPoint, x, y)
 		menu:SetFrameLevel(catcher:GetFrameLevel() + 10)
 		menu:SetClampedToScreen(true)
 		menu:EnableMouse(true)
+		if R.WatchGamepadSurface then R:WatchGamepadSurface(menu) end
 		table.insert(UISpecialFrames, "RummageMenu")
 	end
 	W:Backdrop(menu, "main")

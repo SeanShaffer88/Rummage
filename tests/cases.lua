@@ -15,6 +15,58 @@ local function boot(setup)
   return env, ns.R
 end
 
+local function padBoot()
+ return boot(function(e) e.__pad = true; e.C_GamePad = { IsEnabled = function() return e.__pad end }; e.GetCurrentKeyBoardFocus = function() return e.__focus end end)
+end
+test("controller has one visible window owner and explicit native region category and action focus", function()
+ local env, R = padBoot(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Open(); R.BankUI:Open(); R.GuildUI:Open(); env.__settle(3)
+ local enabled = {}; for _, window in ipairs(R.UIList) do if window.frame.gamepad then enabled[#enabled + 1] = window end end
+ assert(#enabled == 1 and enabled[1] == R.GuildUI, "only newest owner captures")
+ enabled[1].frame.scripts.OnGamePadButtonDown(enabled[1].frame, "PADBACK"); assert(R.gamepadUI == R.UI, "one event advances exactly one owner")
+ R.UI.btnPadFocus.scripts.OnClick(R.UI.btnPadFocus, "LeftButton"); assert(R.UI.padRegion == "Categories")
+ assert(R.UI:HandlePadButton("PADDDOWN")); local chosen = R.UI:PadCategories()[R.UI.padIndex]; assert(R.UI:HandlePadButton("PAD1") and R.UI.category == chosen.id)
+ assert(R.UI.btnPadFocus.text:GetText():find(chosen.name, 1, true), "visible active category label")
+ R.UI.btnPadFocus.scripts.OnClick(R.UI.btnPadFocus, "LeftButton"); assert(R.UI.padRegion == "Actions")
+ assert(R.UI:HandlePadButton("PAD1") and R.CategoryUI.frame:IsShown(), "first safe action opens Category Tools")
+ R.CategoryUI.frame.scripts.OnGamePadButtonDown(R.CategoryUI.frame, "PAD2"); assert(not R.CategoryUI.frame:IsShown() and R.UI.frame.gamepad)
+ R.UI:Close(); assert(R.gamepadUI ~= R.UI and R.gamepadUI.frame:IsShown(), "closing owner selects another visible owner")
+ local owner = R.gamepadUI; owner.frame.IsVisible = function() return false end; assert(not owner:HandlePadButton("PAD1"), "hidden ancestor cannot consume")
+end)
+
+test("controller helper and typing boundaries preserve native popup priority keyboard input and cached inventory", function()
+ local env, R = padBoot(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Open(); env.__settle(2); R.UI:HandlePadButton("PADDDOWN")
+ local used, favorites, junk = 0, R.DeepCopy(R.db.favorites), R.DeepCopy(R.db.junk); R.API.UseContainerItem = function() used = used + 1 end
+ for _, show in ipairs({ function() R.CategoryUI:Show(R.UI, "all") end, function() R.KitsUI:Show() end, function() R.Planning:Show("restock") end, function() R.Tools:Show("keep") end, function() R.Options:Show("general") end }) do
+  show(); local helper = R:GamepadForeground(); assert(helper and not R.UI.frame.gamepad)
+  for _, key in ipairs({ "PAD1", "PAD3", "PAD4" }) do assert(not R.UI:HandlePadButton(key)) end
+  helper.scripts.OnGamePadButtonDown(helper, "PAD2"); assert(not helper:IsShown(), "helper Back closes foreground only")
+ end
+ R.KitsUI:Show(); R.KitsUI.name:SetFocus(); env.__focus = R.KitsUI.name
+ assert(not R.UI:HandlePadButton("PAD1") and not R.UI:HandleNavKey("ENTER") and not R.UI:HandleNavKey("SPACE")); assert(R.KitsUI.frame:IsShown())
+ R.KitsUI.frame.scripts.OnGamePadButtonDown(R.KitsUI.frame, "PAD2"); assert(R.KitsUI.frame:IsShown(), "Back never steals typing")
+ R.KitsUI.name:ClearFocus(); env.__focus = nil; R:Fire("GAMEPAD_CONTEXT_CHANGED")
+ env.StaticPopup1 = env.CreateFrame("Frame", "StaticPopup1"); env.StaticPopup1:Hide(); R:WatchGamepadPopups(); env.StaticPopup1:Show()
+ R.KitsUI.frame.scripts.OnGamePadButtonDown(R.KitsUI.frame, "PAD2"); assert(R.KitsUI.frame:IsShown() and env.StaticPopup1:IsShown(), "native confirmation takes priority")
+ env.StaticPopup1:Hide(); assert(R.KitsUI.frame.gamepad); R.KitsUI.frame.scripts.OnGamePadButtonDown(R.KitsUI.frame, "PAD2"); assert(R.UI.frame.gamepad)
+ R.UI.charKey = "Alt-Test"; R.db.chars["Alt-Test"] = { name = "Alt", realm = "Test", containers = { [0] = { size = 1, slots = { [1] = { l = "item:700", i = 700, c = 1 } } } }, equipped = {}, mail = {} }; R.UI:Refresh(); R.UI:HandlePadButton("PADDDOWN")
+ for _, key in ipairs({ "PAD1", "PAD3", "PAD4" }) do assert(not R.UI:HandlePadButton(key), "cached item mutation blocked") end
+ assert(used == 0 and next(R.db.favorites) == next(favorites) and next(R.db.junk) == next(junk))
+end)
+
+test("controller selection cannot follow recycled entries and optional failures yield without mutations", function()
+ local env, R = padBoot(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Open(); env.__settle(2); R.UI:HandlePadButton("PADDDOWN"); assert(R.UI.selected.id == 700)
+ env.__addItem(0, 1, 701, 1, { name = "Replacement" }); local uses = 0; R.API.UseContainerItem = function() uses = uses + 1 end
+ assert(not R.UI:HandlePadButton("PAD1") and uses == 0, "fresh source identity blocks replacement before deferred refresh")
+ R.Data:ScanInventory(); R.UI:Refresh(); assert(R.UI.selected == nil)
+ R.KitsUI:Show(); env.__pad = false; env.__ev("GAME_PAD_DISCONNECTED"); assert(not R.KitsUI.frame.gamepad); R.KitsUI.frame.scripts.OnGamePadButtonDown(R.KitsUI.frame, "PAD2"); assert(R.KitsUI.frame:IsShown())
+ env.__pad = true; R.settings.gamepadNav = false; R:Fire("GAMEPAD_CONTEXT_CHANGED"); assert(not R.KitsUI.frame.gamepad); R.settings.gamepadNav = true
+ env.GetCurrentKeyBoardFocus = function() error("unavailable") end; assert(not R.UI:HandlePadButton("PAD1")); env.GetCurrentKeyBoardFocus = false
+ R.KitsUI.frame:Hide(); R.UI:HandlePadButton("PADDDOWN"); assert(not R.UI:HandlePadButton("PAD1"), "unknown focus capability remains browsing-safe")
+ env.GetCurrentKeyBoardFocus = function() return nil end; env.__combat = true; assert(not R.UI:HandlePadButton("PAD1") and not R.UI:CyclePadRegion()); env.__combat = false
+ env.C_GamePad.IsEnabled = function() error("unavailable") end; assert(not R.UI:HandlePadButton("PADDDOWN"))
+ assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
 test("kits save named role and profession snapshots and apply only reviewed atomic configuration merges", function()
  local env, R = boot(); local K = R.Kits
  local nativeCalls = 0
