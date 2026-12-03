@@ -25,6 +25,7 @@ end
 -- Computed lines are cached per itemID until inventory data changes. Bag tooltips are
 -- re-set several times per second while hovered, so this keeps hovering allocation-free.
 local lineCache = {}
+local cachedRealm, cachedRealmOnly, cachedGuildCounts
 local NONE = {}
 R:Listen("DATA_CHANGED", function() wipe(lineCache) end)
 
@@ -70,6 +71,11 @@ function Tooltip:Add(tt, link)
 	if R.IsSecret(link) or R.IsSecret(tt) or not R.CanAccess(link) then return end
 	local id = R.ItemID(link)
 	if not id then return end
+	local realm = GetRealmName()
+	if realm ~= cachedRealm or R.settings.tooltipRealmOnly ~= cachedRealmOnly or R.settings.tooltipGuildCounts ~= cachedGuildCounts then
+		wipe(lineCache)
+		cachedRealm, cachedRealmOnly, cachedGuildCounts = realm, R.settings.tooltipRealmOnly, R.settings.tooltipGuildCounts
+	end
 	if tt.rummageID == id then return end
 	tt.rummageID = id
 	local lines = lineCache[id]

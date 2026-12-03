@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.14.1 — 2026-12-03
+
+**Fixed**
+- Guild bank clicks and drags check the original physical stack before requesting a withdrawal, including combined rows. Combat, occupied cursors, locked stacks and other active operations block conflicting requests.
+- Guild bank actions report dispatch failure when an action API is missing or raises an error. Failed requests preserve the local withdrawal allowance; dispatch is not server confirmation.
+- Browsing cached characters visits stored slots rather than counting through saved bag capacity. Invalid capacities, stack counts, slot numbers and item IDs are repaired or discarded without losing valid cached items.
+- Tooltip counts follow realm and guild-count settings immediately on the next hover, including profile and settings imports.
+
+**Verification**
+- Offline Lua 5.1 regression tests cover these paths. Real-client acknowledgement, combat taint and performance remain untested.
+
 ## 1.14.0 — 2026-11-27
 
 **Added**

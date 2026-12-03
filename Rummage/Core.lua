@@ -524,12 +524,18 @@ local function SanitizeSettings(st)
 	st.viewSizes = vs
 end
 
-local function ValidSlot(s)
-	return type(s) == "table" and type(s.l) == "string" and type(s.c) == "number"
-end
-
 local function FiniteNonnegative(v)
 	return type(v) == "number" and v == v and v >= 0 and v < math.huge
+end
+
+local function PositiveInteger(v)
+	return FiniteNonnegative(v) and v > 0 and v == floor(v)
+end
+
+local function ValidSlot(s)
+	if type(s) ~= "table" or type(s.l) ~= "string" or not PositiveInteger(s.c) then return false end
+	if not PositiveInteger(s.i) or s.i > 2147483647 then s.i = R.ItemID(s.l) end
+	return true
 end
 
 local function SanitizeChar(c)
@@ -545,11 +551,13 @@ local function SanitizeChar(c)
 		if type(bag) ~= "number" or type(rec) ~= "table" or type(rec.slots) ~= "table" then
 			c.containers[bag] = nil
 		else
-			rec.size = type(rec.size) == "number" and rec.size or 0
+			local validSize = FiniteNonnegative(rec.size) and rec.size == floor(rec.size)
+			local lastSlot = 0
 			for slot, sl in pairs(rec.slots) do
-				if type(slot) ~= "number" or not ValidSlot(sl) then rec.slots[slot] = nil
-				elseif type(sl.i) ~= "number" then sl.i = R.ItemID(sl.l) end
+				if not PositiveInteger(slot) or not ValidSlot(sl) then rec.slots[slot] = nil
+				else lastSlot = max(lastSlot, slot) end
 			end
+			if not validSize then rec.size = lastSlot end
 		end
 	end
 	if type(c.equipped) ~= "table" then c.equipped = {} end
@@ -597,8 +605,7 @@ local function SanitizeGuild(g)
 			if type(rec.name) ~= "string" then rec.name = "Tab " .. (bag - R.API.GUILD_BASE) end
 			if rec.icon ~= nil and type(rec.icon) ~= "number" and type(rec.icon) ~= "string" then rec.icon = nil end
 			for slot, sl in pairs(rec.slots) do
-				if type(slot) ~= "number" or slot < 1 or slot > R.API.GUILD_SLOTS or not ValidSlot(sl) then rec.slots[slot] = nil
-				elseif type(sl.i) ~= "number" then sl.i = R.ItemID(sl.l) end
+				if not PositiveInteger(slot) or slot > R.API.GUILD_SLOTS or not ValidSlot(sl) then rec.slots[slot] = nil end
 			end
 		end
 	end

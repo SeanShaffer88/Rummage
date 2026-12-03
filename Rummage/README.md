@@ -144,8 +144,9 @@ Drag the left, right or bottom edge to resize the window (up to 4000 x 2400); dr
 
 ## Install
 
-Extract the `Rummage` folder into
-`World of Warcraft\_classic_beta_\Interface\AddOns\` and `/reload`.
+Extract the `Rummage` folder into the `Interface\AddOns\` directory of the
+WoW Forever client you actually launch, then `/reload`. The final path should
+contain `Interface\AddOns\Rummage\Rummage.toc`.
 
 ## Notes
 
