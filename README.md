@@ -48,8 +48,9 @@ what changed is in [Rummage/CHANGELOG.md](Rummage/CHANGELOG.md).
 
 ## Install
 
-Extract the `Rummage` folder into
-`World of Warcraft\_classic_beta_\Interface\AddOns\` and `/reload`.
+Extract the `Rummage` folder into the `Interface\AddOns\` directory of the
+WoW Forever client you actually launch, then `/reload`. The final path should
+contain `Interface\AddOns\Rummage\Rummage.toc`.
 
 ## License
 

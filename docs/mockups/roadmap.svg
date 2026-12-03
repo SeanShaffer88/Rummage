@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="490" viewBox="0 0 960 490" role="img" aria-labelledby="title desc">
+  <title id="title">Rummage category explanation and pin proposal</title>
+  <desc id="desc">Illustrative concept, not an implemented interface. A category item list shows pinned Hearthstone and consumables beside an explanation of membership and a rule preview.</desc>
+  <rect width="960" height="490" fill="#171b21"/>
+  <g font-family="Segoe UI, sans-serif" fill="#eee9de">
+    <text x="28" y="38" font-size="22" font-weight="600">Rummage: Category Tools</text>
+    <text x="28" y="64" font-size="13" fill="#b7b9bd">Proposal only · No in-game layout or implementation claim</text>
+    <rect x="28" y="90" width="180" height="340" rx="5" fill="#252a32" stroke="#666054"/>
+    <text x="44" y="122" font-size="15" fill="#e8bc65">Categories</text>
+    <rect x="36" y="140" width="164" height="34" fill="#4b4130"/>
+    <text x="48" y="162" font-size="14">Adventure Kit</text>
+    <text x="48" y="199" font-size="14">Equipment</text>
+    <text x="48" y="234" font-size="14">Trade Goods</text>
+    <text x="48" y="269" font-size="14">Quest Items</text>
+    <rect x="224" y="90" width="330" height="340" rx="5" fill="#252a32" stroke="#666054"/>
+    <text x="242" y="122" font-size="15" fill="#e8bc65">Adventure Kit</text>
+    <text x="242" y="155" font-size="12" fill="#b7b9bd">PINNED · Drag To Reorder</text>
+    <text x="242" y="189" font-size="15">1  Hearthstone</text>
+    <text x="242" y="224" font-size="15">2  Healing Potion</text>
+    <text x="242" y="259" font-size="15">3  Food</text>
+    <path d="M242 280H536" stroke="#666054"/>
+    <text x="242" y="310" font-size="13" fill="#b7b9bd">Remaining Items: Current Sort</text>
+    <rect x="242" y="366" width="188" height="36" rx="4" fill="#4b4130" stroke="#c09c57"/>
+    <text x="258" y="389" font-size="14">Explain This Category</text>
+    <rect x="570" y="90" width="362" height="340" rx="5" fill="#252a32" stroke="#c09c57"/>
+    <text x="590" y="122" font-size="15" fill="#e8bc65">Why Is Healing Potion Here?</text>
+    <text x="590" y="160" font-size="14">Matches: Consumable</text>
+    <text x="590" y="191" font-size="14">Matches: Name Contains “Potion”</text>
+    <text x="590" y="222" font-size="14">Pinned By You: Position 2</text>
+    <path d="M590 245H912" stroke="#666054"/>
+    <text x="590" y="277" font-size="14">Preview Rule Change</text>
+    <text x="590" y="307" font-size="13" fill="#b7b9bd">Show added and removed members</text>
+    <text x="590" y="332" font-size="13" fill="#b7b9bd">before saving a category rule.</text>
+    <rect x="590" y="366" width="132" height="36" rx="4" fill="#4b4130" stroke="#c09c57"/>
+    <text x="608" y="389" font-size="14">Preview Edit</text>
+    <text x="28" y="465" font-size="13" fill="#b7b9bd">Build on existing Search and RuleDiagnostics. Item actions remain explicit and independently guarded.</text>
+  </g>
+</svg>

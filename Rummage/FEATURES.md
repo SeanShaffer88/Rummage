@@ -1,10 +1,10 @@
 # Rummage — Features
 
-The full feature list for Rummage 1.11.0 for WoW Forever
+The feature list for Rummage 1.14.1 for WoW Forever
 (Interface 16001). For the short version see `README.md`; for
 store-listing copy see `DESCRIPTION.md`.
 
-Updated 2026-11-18 from the shipped 1.10.1 code and current documentation.
+Version and verification notes reviewed 2026-12-03 against the 1.14.1 source.
 Rummage is by Malikor, GPLv3 or later.
 
 ## The window
@@ -226,5 +226,8 @@ upgrade popup stat diff, secret-value-safe tooltip reads, `/rum apicheck`.
 `/rum apicheck` · `/rum inventory [csv|text]` · `/rum autoprofile` ·
 `/rum savesearch` · `/rum junklog` · `/rum buyback [n]` · `/rum reset`. Diagnostics: `/fdebug` overlay and `/fdebug report`.
 
-**Status note:** 1.11.0 passes the 59-case offline suite. The new
-summon commands and category layout have not yet been verified in game.
+**Status note:** The 1.14.1 audit gate passes 152 offline Lua cases. Detailed
+verification results and limits belong in
+[the dated audit](https://github.com/SeanShaffer88/Rummage/blob/main/docs/AUDIT-2026-12-03.md). Controller navigation and the
+current fixes still require real-client verification; historical checks do not
+qualify every feature on the current build.

@@ -105,6 +105,7 @@ local entryPool, pairPool = {}, {}
 local live = {}       -- entries handed out by the last Build (returned on next Build)
 local out = {}        -- reused result array
 local combineMap = {}
+local slotOrder = {} -- reused sparse-cache traversal; never loop to an untrusted saved size
 local defaultOwner = {}
 local pools = setmetatable({}, { __mode = "k" })
 local function SelectPool(owner)
@@ -130,7 +131,7 @@ local function ReleaseAll()
 		local sl = e.slots
 		for j = 1, #sl do pairPool[#pairPool + 1] = sl[j]; sl[j] = nil end
 		wipe(e.vals)
-		e.info, e.fav, e.new, e.acquired, e.junk, e.live = nil, nil, nil, nil, nil, nil
+		e.info, e.fav, e.new, e.acquired, e.junk, e.live, e.slotCount = nil, nil, nil, nil, nil, nil, nil
 		entryPool[#entryPool + 1] = e
 		live[i] = nil
 	end
@@ -157,7 +158,14 @@ function Items:Build(char, view, owner)
 		local rec = char.containers and char.containers[bag]
 		if rec then
 			local slots = rec.slots
-			for slot = 1, rec.size or 0 do
+			wipe(slotOrder)
+			for slot in pairs(slots) do
+				if type(slot) == "number" and slot > 0 and slot < math.huge and slot == math.floor(slot) and slot <= (rec.size or 0) then
+					slotOrder[#slotOrder + 1] = slot
+				end
+			end
+			table.sort(slotOrder)
+			for _, slot in ipairs(slotOrder) do
 				local s = slots[slot]
 				if s then
 					local e = combine and combineMap[s.l]
@@ -167,6 +175,7 @@ function Items:Build(char, view, owner)
 					else
 						e = AcquireEntry()
 						e.link, e.id, e.count, e.bag, e.slot = s.l, s.i, s.c, bag, slot
+						e.slotCount = s.c -- the first physical stack, even when the row combines several stacks
 						e.icon, e.q, e.bound = s.t, s.q, s.b
 						e.slots[1] = AcquirePair(bag, slot)
 						if combine then combineMap[s.l] = e end

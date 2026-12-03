@@ -985,6 +985,127 @@ test("guild bank: away from the vault the cached view is view-only", function()
   assert(not env.__errors, "errors: " .. tostring(env.__errors and env.__errors[1]))
 end)
 
+test("guild bank: stale combined rows cannot withdraw a replacement or changed stack", function()
+  for _, change in ipairs({ "link", "count" }) do
+    local env, R = boot(guildEnv); openVault(env)
+    R.settings.combineStacks = true
+    R.GuildUI:SetGuildTab(nil); env.__settle(3)
+    local ore
+    for _, e in ipairs(R.GuildUI.entries) do if e.id == 700 then ore = e end end
+    assert(ore and ore.count == 25, "combined row contains both physical stacks")
+    if change == "link" then env.__gb.add(1, 1, 799, 20)
+    else env.__gb.items[1][1].count = 19 end
+    R.GuildUI:GuildClick(ore, "RightButton")
+    R.GuildUI:GuildDrag(ore)
+    assert(not env.__gb.stored and not env.__gb.picked, "stale row dispatched " .. change)
+    assert(R.GuildBank:Limits(1).remaining == 2)
+  end
+  local env, R = boot(guildEnv); openVault(env)
+  R.settings.combineStacks = true; R.GuildUI:SetGuildTab(nil); env.__settle(3)
+  local ore
+  for _, e in ipairs(R.GuildUI.entries) do if e.id == 700 then ore = e end end
+  R.GuildUI:GuildClick(ore, "RightButton")
+  assert(env.__gb.stored and env.__gb.stored[2] == 1, "unchanged combined row dispatches its first physical stack")
+end)
+
+test("cached characters sanitize malformed slots and traverse sparse future capacity within a fixed instruction budget", function()
+  for _, size in ipairs({ math.huge, 0/0, 1000000000000, 2.5, -1 }) do
+    local env, R = boot(function(e)
+      e.RummageDB = { chars = { ["Cached-Elsewhere"] = { name = "Cached", realm = "Elsewhere", containers = {
+        [0] = { size = size, slots = {
+          [1] = { l = "item:700", i = math.huge, c = 2 }, [1000] = { l = "item:701", i = 0/0, c = 3 },
+          [2] = { l = "item:702", i = 702, c = math.huge }, [3] = { l = "item:703", c = 0/0 },
+          [4] = { l = "item:704", c = -1 }, [5] = { l = "item:705", c = 1.5 }, [6] = { l = "item:706", c = 0 },
+          [0] = { l = "item:707", c = 1 }, [-1] = { l = "item:708", c = 1 },
+          [1.5] = { l = "item:709", c = 1 }, [math.huge] = { l = "item:710", c = 1 },
+        } },
+      } } } }
+    end)
+    local c = assert(R.db.chars["Cached-Elsewhere"])
+    local rec = c.containers[0]
+    assert(rec.size == (size == 1000000000000 and size or 1000), "invalid size recovered from retained records")
+    local count = 0; for _ in pairs(rec.slots) do count = count + 1 end
+    assert(count == 2 and rec.slots[1].i == 700 and rec.slots[1000].i == 701, "invalid records removed and IDs recovered")
+    local function exhausted() error("cached traversal exceeded instruction budget") end
+    debug.sethook(exhausted, "", 100000)
+    local ok, entries = pcall(R.Items.Build, R.Items, c, "bags", {})
+    debug.sethook()
+    assert(ok, tostring(entries))
+    assert(#entries == 2 and entries[1].slot == 1 and entries[2].slot == 1000, "sparse records retain physical ordering")
+    assert(entries[1].count == 2 and entries[2].count == 3)
+  end
+end)
+
+test("tooltip count cache follows profile import and realm changes without inventory events", function()
+  local env, R = boot(guildEnv); openVault(env)
+  R.db.chars["Remote-Other"] = { name = "Remote", realm = "Other", containers = {
+    [0] = { size = 1, slots = { [1] = { l = "item:700", i = 700, c = 7 } } },
+  }, equipped = {}, mail = {} }
+  R:Fire("DATA_CHANGED")
+  local tt, link = env.GameTooltip, "item:700"
+  local function lines()
+    tt.__lines, tt.rummageID = nil, nil
+    R.Tooltip:Add(tt, link)
+    local before = #(tt.__lines or {})
+    R.Tooltip:Add(tt, link)
+    assert(#(tt.__lines or {}) == before, "same tooltip is never duplicated")
+    return table.concat(tt.__lines or {}, "\n")
+  end
+  R.settings.tooltipRealmOnly, R.settings.tooltipGuildCounts = false, true
+  R:SaveProfile("All Counts")
+  local text = lines(); assert(text:find("Remote", 1, true) and text:find("Lions", 1, true))
+  assert(R:ImportSettings("RUM1;tooltipRealmOnly=1;tooltipGuildCounts=0"))
+  text = lines(); assert(not text:find("Remote", 1, true) and not text:find("Lions", 1, true), "import updates cached counts")
+  assert(R:ApplyProfile("All Counts"))
+  text = lines(); assert(text:find("Remote", 1, true) and text:find("Lions", 1, true), "profile updates cached counts")
+  R.settings.tooltipRealmOnly = true
+  lines()
+  env.GetRealmName = function() return "Other" end
+  text = lines(); assert(text:find("Remote", 1, true) and not text:find("Lions", 1, true), "realm updates cached counts")
+end)
+
+test("guild bank: mutation boundaries reject combat busy cursor locks and unavailable APIs", function()
+  for _, mode in ipairs({ "combat", "mover", "sale", "buyback", "restock", "cursor", "locked", "info", "link", "pickup", "store", "throwPickup", "throwStore", "badTab", "badSlot" }) do
+    local env, R = boot(guildEnv); openVault(env)
+    local GB, tab, slot = R.GuildBank, 1, 1
+    local link = env.__gb.items[1][1].link
+    if mode == "combat" then env.__combat = true
+    elseif mode == "mover" then R.Mover:Show()
+    elseif mode == "sale" then R.Junk.ticker = {}
+    elseif mode == "buyback" then R.Buyback.operation = {}
+    elseif mode == "restock" then R.Restock.operation = {}
+    elseif mode == "cursor" then env.__gb.cursor = true
+    elseif mode == "locked" then env.GetGuildBankItemInfo = function() return 134400, 20, true end
+    elseif mode == "info" then env.GetGuildBankItemInfo = false
+    elseif mode == "link" then env.GetGuildBankItemLink = false
+    elseif mode == "pickup" then env.PickupGuildBankItem = false; env.AutoStoreGuildBankItem = false
+    elseif mode == "store" then env.AutoStoreGuildBankItem = false; env.PickupGuildBankItem = false
+    elseif mode == "throwPickup" then env.AutoStoreGuildBankItem = false; env.PickupGuildBankItem = function() error("unavailable") end
+    elseif mode == "throwStore" then env.AutoStoreGuildBankItem = function() error("unavailable") end
+    elseif mode == "badTab" then tab = 1.5
+    elseif mode == "badSlot" then slot = 0 end
+    assert(not GB:Withdraw(tab, slot, "bags", link, 20), "withdraw accepted " .. mode)
+    assert(not env.__gb.stored and not env.__gb.picked, "withdraw dispatched " .. mode)
+    assert(GB:Limits(1).remaining == 2, "withdraw allowance changed " .. mode)
+  end
+  for _, mode in ipairs({ "combat", "mover", "sale", "buyback", "restock", "pickup", "throwPickup", "info", "throwInfo", "link", "throwLink", "badTab" }) do
+    local env, R = boot(guildEnv); openVault(env); env.__gb.cursor = true
+    if mode == "combat" then env.__combat = true
+    elseif mode == "mover" then R.Mover:Show()
+    elseif mode == "sale" then R.Junk.ticker = {}
+    elseif mode == "buyback" then R.Buyback.operation = {}
+    elseif mode == "restock" then R.Restock.operation = {}
+    elseif mode == "pickup" then env.PickupGuildBankItem = false
+    elseif mode == "throwPickup" then env.PickupGuildBankItem = function() error("unavailable") end
+    elseif mode == "info" then env.GetGuildBankItemInfo = false
+    elseif mode == "throwInfo" then env.GetGuildBankItemInfo = function() error("unavailable") end
+    elseif mode == "link" then env.GetGuildBankItemLink = false
+    elseif mode == "throwLink" then env.GetGuildBankItemLink = function() error("unavailable") end end
+    assert(not R.GuildBank:Deposit(mode == "badTab" and 1.5 or 1), "deposit accepted " .. mode)
+    assert(not env.__gb.picked, "deposit dispatched " .. mode)
+  end
+end)
+
 -- Cached bank (this character) and cached guild banks (own guild and an alt's guild).
 local function cachedEnv(e)
   guildEnv(e)

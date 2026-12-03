@@ -125,16 +125,16 @@ function UI:GuildClick(e, button)
 	if not tab then return end
 	if button == "RightButton" then
 		local mode = R.settings.guildRightClick
-		if mode ~= "none" then R.GuildBank:Withdraw(tab, slot, mode == "cursor" and "cursor" or "bags") end
+		if mode ~= "none" then R.GuildBank:Withdraw(tab, slot, mode == "cursor" and "cursor" or "bags", e.link, e.slotCount) end
 	else
-		R.GuildBank:Withdraw(tab, slot, "cursor")
+		R.GuildBank:Withdraw(tab, slot, "cursor", e.link, e.slotCount)
 	end
 end
 
 function UI:GuildDrag(e)
 	if not e or not self:GuildLive() then return end
 	local tab = API.GuildTabOf(e.bag)
-	if tab then R.GuildBank:Withdraw(tab, e.slot, "cursor") end
+	if tab then R.GuildBank:Withdraw(tab, e.slot, "cursor", e.link, e.slotCount) end
 end
 
 function UI:RowHeight() return R.settings.rowHeight end

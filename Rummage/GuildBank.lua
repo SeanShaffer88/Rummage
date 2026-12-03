@@ -26,6 +26,12 @@ local function Call(name, ...)
 end
 GB.Call = Call
 
+-- Mutators normally return nil: dispatch success is the pcall status, not a value.
+local function TryAction(name, ...)
+	local f = _G[name]
+	return type(f) == "function" and pcall(f, ...) or false
+end
+
 function GB:Available()
 	return type(_G.GetGuildBankItemLink) == "function" and type(_G.GetGuildBankItemInfo) == "function"
 		and type(_G.GetNumGuildBankTabs) == "function"
@@ -210,14 +216,25 @@ end
 -- Moving items
 ---------------------------------------------------------------------------
 local function SlotEmpty(tab, slot)
-	if Call("GetGuildBankItemLink", tab, slot) then return false end
-	return Call("GetGuildBankItemInfo", tab, slot) == nil
+	local linkAPI, infoAPI = _G.GetGuildBankItemLink, _G.GetGuildBankItemInfo
+	if type(linkAPI) ~= "function" or type(infoAPI) ~= "function" then return false end
+	local linkOK, link = pcall(linkAPI, tab, slot)
+	local infoOK, icon = pcall(infoAPI, tab, slot)
+	return linkOK and infoOK and link == nil and icon == nil
+end
+
+local function Index(value, maximum)
+	return not R.IsSecret(value) and type(value) == "number" and value >= 1 and value <= maximum and value == math.floor(value)
+end
+
+local function MutationBlocked()
+	return InCombatLockdown() or (R.Mover and R.Mover:Busy()) or (R.Restock and R.Restock.operation ~= nil)
 end
 
 -- Puts the cursor item into the first free slot of `tab` (default: the current tab,
 -- else the first tab that accepts deposits). Returns the slot used, or nil.
 function GB:Deposit(tab)
-	if not self.atBank or not (CursorHasItem and CursorHasItem()) then return nil end
+	if not self.atBank or MutationBlocked() or not (CursorHasItem and CursorHasItem()) then return nil end
 	if not tab then
 		local cur = tonumber(Call("GetCurrentGuildBankTab"))
 		local lim = cur and self.limits[cur]
@@ -229,6 +246,7 @@ function GB:Deposit(tab)
 			end
 		end
 	end
+	if not Index(tab, API.MAX_GUILD_TABS) then return nil end
 	local lim = tab and self.limits[tab]
 	if not lim or not lim.viewable or not lim.deposit then
 		R:Print("You can't deposit items in this guild bank tab.")
@@ -242,8 +260,8 @@ function GB:Deposit(tab)
 	for slot = 1, API.GUILD_SLOTS do
 		if SlotEmpty(tab, slot) then
 			self:SelectTab(tab)
-			Call("PickupGuildBankItem", tab, slot)
-			return slot
+			if TryAction("PickupGuildBankItem", tab, slot) then return slot end
+			return nil
 		end
 	end
 	R:Print("That guild bank tab is full.")
@@ -259,24 +277,30 @@ function GB:CanWithdraw(tab)
 end
 
 -- mode "cursor": pick the item up (drop it on Bags or a bag slot); "bags": straight into the bags.
-function GB:Withdraw(tab, slot, mode)
+function GB:Withdraw(tab, slot, mode, expectedLink, expectedCount)
+	if MutationBlocked() or (GetCursorInfo and GetCursorInfo()) or (CursorHasItem and CursorHasItem()) then return false end
+	if not Index(tab, API.MAX_GUILD_TABS) or not Index(slot, API.GUILD_SLOTS) then return false end
 	local ok, why = self:CanWithdraw(tab)
 	if not ok then R:Print(why); return false end
-	if not Call("GetGuildBankItemLink", tab, slot) then return false end
+	local link = Call("GetGuildBankItemLink", tab, slot)
+	local _, count, locked = Call("GetGuildBankItemInfo", tab, slot)
+	if R.IsSecret(link) or type(link) ~= "string" or link == "" or R.IsSecret(count) or not Index(count, 1000000)
+		or R.IsSecret(locked) or locked then return false end
+	if expectedLink ~= nil and (R.IsSecret(expectedLink) or link ~= expectedLink) then return false end
+	if expectedCount ~= nil and (R.IsSecret(expectedCount) or count ~= expectedCount) then return false end
 	self:SelectTab(tab)
 	if mode == "bags" then
 		local free = R.Data:FreeSlots(R.Data.me, API.InvBagList)
 		if free <= 0 then R:Print("Your bags are full."); return false end
 		if type(_G.AutoStoreGuildBankItem) ~= "function" then
-			Call("PickupGuildBankItem", tab, slot)
-			return true
+			return TryAction("PickupGuildBankItem", tab, slot)
 		end
-		Call("AutoStoreGuildBankItem", tab, slot)
+		if not TryAction("AutoStoreGuildBankItem", tab, slot) then return false end
 		-- the server updates the count later; don't let a quick second click overdraw it
 		local lim = self.limits[tab]
 		if lim.remaining and lim.remaining > 0 then lim.remaining = lim.remaining - 1 end
 	else
-		Call("PickupGuildBankItem", tab, slot)
+		return TryAction("PickupGuildBankItem", tab, slot)
 	end
 	return true
 end
