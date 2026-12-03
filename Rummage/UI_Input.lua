@@ -57,6 +57,7 @@ end
 function UI:HandleNavKey(key)
 	local s = R.settings
 	if not s.keyboardNav or InCombatLockdown() then return false end
+	if R:GamepadTyping() or R:GamepadForeground() or R:GamepadPopup() then return false end
 	if self.searchBox and self.searchBox:HasFocus() then return false end
 	-- Several windows can be open (Bags, Bank, Guild Bank): keys go to the one under the mouse.
 	-- (Controller input picks its window itself, see UI_Gamepad.lua.)
@@ -91,6 +92,8 @@ function UI:HandleNavKey(key)
 	local e = self.selected
 	if not e or not idx then return false end
 	if key == "ENTER" and self:Interactive() and not self.searchAllActive and e.bag and e.slot then
+		local ok, link, count, _, _, locked = pcall(API.GetSlotInfo, e.bag, e.slot)
+		if not ok or R.IsSecret(link) or R.IsSecret(count) or R.IsSecret(locked) or link ~= e.link or locked or (e.slotCount ~= nil and count ~= e.slotCount) then return false end
 		API.UseContainerItem(e.bag, e.slot)
 		return true
 	elseif key == "SPACE" and not self.searchAllActive and e.id then

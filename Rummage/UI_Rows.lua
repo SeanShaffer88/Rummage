@@ -93,6 +93,7 @@ btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	btn:HookScript("OnEnter", function(self)
 		if self.rummageRow then UI:Highlight(self.rummageRow, true) end
 		local e = self.rummageEntry
+		if e then UI.toolsEntry = { id = e.id, link = e.link, name = e.name } end
 		if e and R.settings.colorblindCues then GameTooltip:AddLine(R:GridCueText(e), 1, 1, 1); GameTooltip:Show() end
 		if e and e.new then
 			R.Data:ClearNew(e.id)
@@ -103,6 +104,7 @@ btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		if self.rummageRow then UI:Highlight(self.rummageRow, false) end
 	end)
 	btn:HookScript("OnClick", function(self, button)
+		if not InCombatLockdown() then R.gamepadUI = UI; R:Fire("GAMEPAD_CONTEXT_CHANGED") end
 		if IsAltKeyDown() and self.rummageEntry then
 			if GetCursorInfo() then ClearCursor() end
 			if button == "RightButton" then R.Junk:Toggle(self.rummageEntry)
@@ -193,6 +195,7 @@ local function RowOnMouseUp(row, button)
 	end
 	local e = row.entry
 	if UI.kind == "guild" then return UI:GuildClick(e, button) end
+	if e and button == "RightButton" then return UI:ShowItemToolsMenu(row, e) end
 	if e and not row.interactive and button == "LeftButton" and IsModifiedClick and HandleModifiedItemClick then
 		HandleModifiedItemClick(e.link)
 	end

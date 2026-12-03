@@ -326,7 +326,8 @@ function UI:CreateHeader()
 	histBtn.tex:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
 	histBtn.tex:SetRotation(-math.pi / 2)
 	histBtn:SetScript("OnClick", function() UI:ShowHistoryMenu(histBtn) end)
-	W:SetTooltip(histBtn, "Recent searches")
+	self.histBtn = histBtn
+	W:SetTooltip(histBtn, "Search History And Item Tools", "Open Item Tools for the selected or last hovered item in either view.")
 	search:SetScript("OnTextChanged", function(self)
 		local t = self:GetText() or ""
 		hint:SetShown(t == "" and not self:HasFocus())
@@ -510,6 +511,10 @@ function UI:CreateFooter()
 	self.btnRestack = W:Button(foot, R.L.restack, 60, 22, function() R.Mover:Restack(UI.view) end)
 	W:SetTooltip(self.btnRestack, "Restack", "Combines partial stacks of the same item.")
 	self.btnSell = W:Button(foot, R.L.sellJunk, 74, 22, function() R.Junk:SellAll() end)
+	self.btnPadFocus = W:Button(foot, "Focus: Items", 94, 22, function(_, button)
+		if button == "RightButton" then UI:CyclePadWindow() else UI:CyclePadRegion() end
+	end)
+	self.btnPadFocus:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	W:SetTooltip(self.btnSell, "Sell Junk", function()
 		return "Sells all junk to this merchant for " .. (R.FormatMoney(R.Junk:TotalValue()) ~= "" and R.FormatMoney(R.Junk:TotalValue()) or "nothing") .. "."
 	end)
@@ -941,6 +946,7 @@ function UI:Refresh()
 	local isMe = char == R.Data.me
 	local isLive = self:Interactive()
 	local Items = R.Items
+	local oldSelection = self.selected and { id = self.selected.id, link = self.selected.link, bag = self.selected.bag, slot = self.selected.slot, owner = self.selected.owner }
 
 	-- Pipeline: build (pooled entries) -> prepare -> search -> category -> chips -> sort.
 	-- All intermediate arrays are module-level scratch tables; nothing is allocated per item.
@@ -1016,14 +1022,19 @@ function UI:Refresh()
 		if ok then final[#final + 1] = e end
 	end
 
-	tsort(final, R.Columns:Comparator(s.sortKey, s.sortAsc))
+	tsort(final, R.CategoryTools:Comparator(self.category, R.Columns:Comparator(s.sortKey, s.sortAsc)))
 	self.entries = final
+	if oldSelection then
+		self.selected = nil
+		for _, entry in ipairs(final) do if entry.id == oldSelection.id and entry.link == oldSelection.link and entry.bag == oldSelection.bag and entry.slot == oldSelection.slot and entry.owner == oldSelection.owner then self.selected = entry; break end end
+	end
 
 	self:UpdateChips()
 	self:UpdateSidebar()
 	self:UpdateTabs()
 	self:UpdateFooter()
 	self:LayoutIfChanged()
+	if self.UpdatePadFocus then self:UpdatePadFocus() end
 end
 
 -- Group keys/labels are cached per quality/bag so grouping allocates no strings.

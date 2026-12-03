@@ -15,6 +15,44 @@ local R = ns.R
 local Search = {}
 R.Search = Search
 
+-- A bounded serializer for the native clause editor; evaluation stays canonical.
+function Search:BuildQuery(clauses)
+ if type(clauses) ~= "table" then return nil, "Clauses Must Be A List" end
+ local n = 0
+ for key in pairs(clauses) do
+  if type(key) ~= "number" or key < 1 or key > 8 or key ~= math.floor(key) then return nil, "Use At Most Eight Ordered Clauses" end
+  n = n + 1
+ end
+ if n == 0 then return nil, "Add A Clause First" end
+ local fields, out = { name = "name", type = "type", set = "set" }, {}
+ for i = 1, n do
+  local clause = clauses[i]
+  if type(clause) ~= "table" then return nil, "Clauses Must Form A Dense Ordered List" end
+  for key in pairs(clause) do if key ~= "field" and key ~= "operator" and key ~= "value" then return nil, "Unknown Clause Property" end end
+  local field, operator, value = clause.field, clause.operator, clause.value
+  if fields[field] then
+   if operator ~= nil and operator ~= ":" then return nil, "Text Clauses Use Contains" end
+   if type(value) ~= "string" then return nil, "Text Clause Needs Text" end
+   value = value:match("^%s*(.-)%s*$")
+   if value == "" or #value > 128 or value:find('["%z\1-\31]') then return nil, "Use 1–128 Bytes Without Quotes Or Control Characters" end
+   out[#out + 1] = fields[field] .. ':"' .. value .. '"'
+  elseif field == "quality" or field == "ilvl" then
+   local allowed = { ["="] = true, [">="] = true, ["<="] = true }
+   if field == "ilvl" then allowed[">"], allowed["<"] = true, true end
+   if not allowed[operator] then return nil, "Choose A Supported Comparison" end
+   if type(value) ~= "number" and type(value) ~= "string" then return nil, "Numeric Clause Needs A Number" end
+   value = tonumber(value)
+   local maximum = field == "quality" and 7 or 1000000
+   if not value or value ~= value or value < 0 or value > maximum or value ~= math.floor(value) then return nil, "Use A Bounded Whole Number" end
+   out[#out + 1] = (field == "quality" and "q" or "ilvl") .. operator .. value
+  else return nil, "Unknown Clause Field" end
+ end
+ local query = table.concat(out, " ")
+ if #query > 512 then return nil, "Generated Query Exceeds 512 Bytes" end
+ local valid, why = self:ValidateQuery(query); if not valid then return nil, why end
+ return query
+end
+
 local QUALITY = {
 	poor = 0, grey = 0, gray = 0, junk = 0,
 	common = 1, white = 1,

@@ -2,7 +2,7 @@
 
 **List-view bag & bank replacement for WoW Forever — by Malikor.**
 
-Store-listing copy updated 2026-11-18 for Rummage 1.11.0.
+Store-listing copy updated 2026-12-03 for Rummage 1.15.0.
 
 ---
 
@@ -14,6 +14,10 @@ click, search with a real query language, browse any character's
 bags and bank from anywhere, and sell junk in one click.
 
 ## Why you'll like it
+
+- **Understand and arrange categories.** Explain actual membership, preview query edits and pin items in a separate order per category. A visual Query Builder writes the same search language, preserving existing text until you Generate.
+- **Reuse preparation lists.** Named Role and Profession kits review Keep/Restock configuration changes before applying. Separate Restock confirmation controls withdrawals. Forecast explains compatible slots, merge room and Unknown capacity.
+- **Browse with clear controller focus.** Switch Items, Categories, Actions and visible windows. Typing, combat, foreground tools and native confirmations guard bag actions. These additions have offline verification; current real-client controller and taint checks remain unperformed.
 
 - **Find anything instantly.** A category sidebar with live
   counts, custom categories built from searches or item drops,

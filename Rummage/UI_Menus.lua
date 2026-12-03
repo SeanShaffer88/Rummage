@@ -33,6 +33,8 @@ end
 
 function UI:ShowHistoryMenu(anchor)
 	local items = { { text = "Recent searches", isTitle = true } }
+	items[#items + 1] = { text = "Item Tools", func = function() R.CategoryUI:Show(UI, UI.category, UI.selected or UI.toolsEntry) end }
+	items[#items + 1] = { text = "Role And Profession Kits", func = function() R.KitsUI:Show() end }
 	local h = R.db.searchHistory or {}
 	if #h == 0 then
 		items[#items + 1] = { text = "(none yet)", disabled = true }
@@ -241,6 +243,12 @@ function UI:DropOnNewCategory()
 end
 
 function UI:ShowCategoryMenu(anchor, cat)
+	local stableKey = R.CategoryTools:Key(cat.id)
+	local function openTools() local id = R.CategoryTools:ResolveKey(stableKey); if id then R.CategoryUI:Show(UI, id, UI.selected) end end
+	if not cat.custom then return W:Menu(anchor, {
+		{ text = cat.name, isTitle = true },
+		{ text = "Category Tools", func = openTools },
+	}) end
 	local idx = cat.custom
 	local def = R.db.categories[idx]
 	local added = {}
@@ -250,6 +258,7 @@ function UI:ShowCategoryMenu(anchor, cat)
 	end
 	local items = {
 		{ text = cat.name, isTitle = true },
+		{ text = "Category Tools", func = openTools },
 		{ text = "Edit filter...", func = function() R.popupUI = UI; StaticPopup_Show("RUMMAGE_EDIT_CATEGORY", cat.name, nil, idx) end },
 		{ text = "Rename...", func = function() R.popupUI = UI; StaticPopup_Show("RUMMAGE_RENAME_CATEGORY", cat.name, nil, idx) end },
 		{ text = "Use current search as filter", func = function()
@@ -275,6 +284,20 @@ function UI:ShowCategoryMenu(anchor, cat)
 		items[#items + 1] = { text = "Remove all added items", func = function() R.Categories:ClearItems(idx) end }
 	end
 	W:Menu(anchor, items, "TOPLEFT", "TOPRIGHT", 2, 0)
+end
+
+function UI:ShowItemToolsMenu(anchor, entry)
+	if not entry then return end
+	local id, categoryID, snapshot = entry.id, self.category, R.DeepCopy(entry)
+	local stableKey = R.CategoryTools:Key(categoryID)
+	W:Menu(anchor, {
+		{ text = entry.name or entry.link or "Item", isTitle = true },
+		{ text = "Explain This Category", func = function() local current = R.CategoryTools:ResolveKey(stableKey); if current then R.CategoryUI:Show(UI, current, snapshot) end end },
+		{ text = R.CategoryTools:PinRank(categoryID, id) and "Unpin Item" or "Pin Item", func = function()
+			categoryID = R.CategoryTools:ResolveKey(stableKey); if not categoryID then return end
+			if R.CategoryTools:PinRank(categoryID, id) then R.CategoryTools:Unpin(categoryID, id) else R.CategoryTools:Pin(categoryID, id) end
+		end },
+	})
 end
 
 -- itemID (optional): the new category starts with that item and no filter.

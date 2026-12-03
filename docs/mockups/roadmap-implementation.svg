@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="680" viewBox="0 0 1100 680" role="img" aria-labelledby="title desc">
+ <title id="title">Rummage roadmap implementation mockup</title>
+ <desc id="desc">Illustrative native-theme Category Tools window: explanation, ordered pins, draft query and membership preview. Further tabs represent kits, compatible space and controller focus. Not implemented or tested in game.</desc>
+ <rect width="1100" height="680" fill="#171b21"/>
+ <g font-family="Segoe UI,sans-serif" fill="#eee9de">
+  <text x="28" y="36" font-size="22" font-weight="600">Rummage Roadmap · Native UI Proposal</text>
+  <text x="28" y="62" font-size="14" fill="#b7b9bd">Header Dropdown: Item Tools (Selected / Last Hovered) · Reachable In List And Grid</text>
+  <rect x="28" y="88" width="1044" height="538" rx="5" fill="#252a32" stroke="#b28e4d"/>
+  <text x="48" y="122" font-size="19" fill="#e8bc65">Category Tools — Adventure Kit</text>
+  <rect x="942" y="102" width="108" height="32" rx="3" fill="#4b4130" stroke="#b28e4d"/>
+  <text x="974" y="124" font-size="14">Close</text>
+  <text x="48" y="157" font-size="14" fill="#b7b9bd">Scope: This Character · Bags · Current Snapshot</text>
+  <rect x="48" y="176" width="140" height="34" fill="#4b4130" stroke="#b28e4d"/>
+  <text x="77" y="199" font-size="14">Explain</text>
+  <rect x="196" y="176" width="140" height="34" fill="#323842" stroke="#666054"/>
+  <text x="232" y="199" font-size="14">Preview</text>
+  <text x="48" y="242" font-size="15" fill="#e8bc65">Ordered Pins</text>
+  <rect x="48" y="254" width="302" height="46" fill="#4b4130" stroke="#e8bc65"/>
+  <text x="62" y="283" font-size="16">1  Hearthstone</text>
+  <text x="62" y="328" font-size="16">2  Healing Potion</text>
+  <text x="62" y="369" font-size="16">3  Food</text>
+  <rect x="48" y="400" width="90" height="34" fill="#323842" stroke="#666054"/>
+  <text x="65" y="422" font-size="13">Move Up</text>
+  <rect x="146" y="400" width="112" height="34" fill="#323842" stroke="#666054"/>
+  <text x="160" y="422" font-size="13">Move Down</text>
+  <rect x="266" y="400" width="84" height="34" fill="#323842" stroke="#666054"/>
+  <text x="286" y="422" font-size="13">Unpin</text>
+  <path d="M374 230V548" stroke="#666054"/>
+  <text x="396" y="242" font-size="15" fill="#e8bc65">Selected Item: Hearthstone · Pin 1</text>
+  <text x="396" y="278" font-size="15">Why Here? Added By You · Pinned At Position 1</text>
+  <text x="396" y="309" font-size="14" fill="#b7b9bd">Explicit assignment remains when the query changes.</text>
+  <text x="396" y="354" font-size="14">Draft Query</text>
+  <rect x="396" y="366" width="632" height="40" fill="#171b21" stroke="#888074"/>
+  <text x="410" y="392" font-size="15">type:consumable</text>
+  <text x="396" y="442" font-size="14">Preview: 4 Added · 2 Removed · 8 Unchanged</text>
+  <text x="396" y="475" font-size="14" fill="#b7b9bd">Read-only comparison · No item moves or junk-rule changes</text>
+  <rect x="396" y="498" width="150" height="36" fill="#4b4130" stroke="#b28e4d"/>
+  <text x="426" y="522" font-size="14">Preview Query</text>
+  <rect x="558" y="498" width="150" height="36" fill="#323842" stroke="#666054"/>
+  <text x="593" y="522" font-size="14">Save Query</text>
+  <text x="48" y="585" font-size="14" fill="#b7b9bd">Page 1 Of 2 · Font And Viewport Adjust Row Count; Keep Actions Reachable</text>
+  <text x="28" y="659" font-size="14" fill="#b7b9bd">Native Item Clicks Stay Intact · Highlight And Label Identify The Item Before Pin Or Explain</text>
+ </g>
+</svg>

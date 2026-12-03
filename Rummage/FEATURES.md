@@ -1,11 +1,22 @@
 # Rummage — Features
 
-The feature list for Rummage 1.14.1 for WoW Forever
+The feature list for Rummage 1.15.0 for WoW Forever
 (Interface 16001). For the short version see `README.md`; for
 store-listing copy see `DESCRIPTION.md`.
 
-Version and verification notes reviewed 2026-12-03 against the 1.14.1 source.
+Version and verification notes reviewed 2026-12-03 against the 1.15.0 source.
 Rummage is by Malikor, GPLv3 or later.
+
+## Category Tools, Kits And Controller Focus
+
+- Explain built-in, custom and plugin category membership; preview custom query changes with explicit Added, Removed and Unchanged counts before saving.
+- Pin and order item IDs per category. Pins follow stable category identity, settings profiles and reload without changing membership or inventory.
+- Save named Role, Profession and Custom kits of Keep and Restock quantities; edit entries, preview preserved overrides or explicit conflict replacement and confirm configuration changes. Kits do not execute transfers.
+- Read independent compatible-slot and full-link merge capacity details in Forecast, including bag-family, lock, split and Unknown states.
+- Browse Items, Categories and safe Actions with an explicit controller owner, native focus/window controls, focus border and full context hints. Foreground helpers, typing, combat and native confirmations guard bag actions.
+- Build up to eight literal AND clauses for name, quality, type, item level and equipment set. Arbitrary text stays unchanged until Generate; preview and query saving remain separate.
+
+Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rummage/blob/main/docs/ROADMAP-USER-GUIDE.md).
 
 ## The window
 
@@ -226,8 +237,8 @@ upgrade popup stat diff, secret-value-safe tooltip reads, `/rum apicheck`.
 `/rum apicheck` · `/rum inventory [csv|text]` · `/rum autoprofile` ·
 `/rum savesearch` · `/rum junklog` · `/rum buyback [n]` · `/rum reset`. Diagnostics: `/fdebug` overlay and `/fdebug report`.
 
-**Status note:** The 1.14.1 audit gate passes 152 offline Lua cases. Detailed
+**Status note:** The 1.15.0 gate passes 167 offline Lua cases. Detailed
 verification results and limits belong in
-[the dated audit](https://github.com/SeanShaffer88/Rummage/blob/main/docs/AUDIT-2026-12-03.md). Controller navigation and the
+[the roadmap verification record](https://github.com/SeanShaffer88/Rummage/blob/main/docs/ROADMAP-VERIFICATION.md). Controller navigation and the
 current fixes still require real-client verification; historical checks do not
 qualify every feature on the current build.

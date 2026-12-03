@@ -15,6 +15,310 @@ local function boot(setup)
   return env, ns.R
 end
 
+test("visual query serializer uses canonical AND fields and preserves literal operators without injection", function()
+ local env, R = boot()
+ local clauses = { { field = "name", value = "Linen Cloth" }, { field = "quality", operator = ">=", value = 2 }, { field = "type", value = "Trade Goods" }, { field = "ilvl", operator = ">", value = 40 }, { field = "set", value = "Tank" } }
+ local query = assert(R.Search:BuildQuery(clauses)); assert(query == 'name:"Linen Cloth" q>=2 type:"Trade Goods" ilvl>40 set:"Tank"')
+ R.Items.SetNames = function() return "tank" end
+ local e = { id = 700, count = 1, lname = "linen cloth", quality = 3, info = { ilvl = 45, ltype = "trade goods", lsub = "cloth", lslot = "" } }
+ assert(R.Search:Matches(query, e)); e.quality = 1; assert(not R.Search:Matches(query, e)); e.quality = 3
+ local literal = '| ! (#junk) & q>=2'
+ query = assert(R.Search:BuildQuery({ { field = "name", value = literal } })); e.lname = literal
+ assert(R.Search:Matches(query, e)); e.lname = "anything"; assert(not R.Search:Matches(query, e), "literal syntax never becomes OR NOT or keyword")
+ assert(not R.Search:Matches(assert(R.Search:BuildQuery({ { field = "ilvl", operator = ">=", value = 1 } })), { id = 1, lname = "unknown" }))
+ local bad = {
+  {}, { [1] = { field = "name", value = "x" }, [3] = { field = "name", value = "y" } },
+  { { field = "name", value = 'bad"quote' } }, { { field = "name", value = "" } }, { { field = "name", operator = "!", value = "x" } },
+  { { field = "quality", operator = "=", value = 8 } }, { { field = "quality", operator = ">", value = 2 } },
+  { { field = "ilvl", operator = "=", value = math.huge } }, { { field = "ilvl", operator = "=", value = 1.5 } },
+  { { field = "unknown", value = "x" } }, { { field = "name", value = "x", extra = true } },
+ }
+ for _, value in ipairs(bad) do assert(not R.Search:BuildQuery(value), "invalid clause accepted") end
+ local long = {}; for i = 1, 8 do long[i] = { field = "name", value = string.rep("x", 128) } end; assert(not R.Search:BuildQuery(long))
+ long[9] = { field = "name", value = "x" }; assert(not R.Search:BuildQuery(long))
+end)
+
+test("native visual query controls preserve arbitrary text until Generate then require fresh canonical preview", function()
+ local env, R = boot(); R.Categories:AddCustom("Visual", '("Copper" | #trade) !#junk')
+ env.__addItem(0, 1, 700, 1, { name = "Copper", quality = 2 }); R.Data:ScanInventory(); R.UI:Open(); env.__settle(2)
+ R.CategoryUI:Show(R.UI, "custom1"); local U, original = R.CategoryUI, R.db.categories[1].query
+ U.builder.scripts.OnClick(U.builder); assert(U.query:GetText() == original, "entering visual mode never guesses or replaces clauses")
+ U.builderValue:SetText("Copper"); U.clauseSave.scripts.OnClick(U.clauseSave); assert(#U.builderClauses == 1 and U.query:GetText() == original)
+ local menu; R.Widgets.Menu = function(_, _, items) menu = items end; U.fieldButton.scripts.OnClick(U.fieldButton); menu[2].func()
+ U.pin.scripts.OnClick(U.pin); U.fieldButton.scripts.OnClick(U.fieldButton); menu[2].func()
+ U.builderValue:SetText("2"); U.operatorButton.scripts.OnClick(U.operatorButton); menu[2].func(); U.clauseSave.scripts.OnClick(U.clauseSave)
+ assert(#U.builderClauses == 2)
+ U:RunPreview(); local old = U.preview.token; U.mode = "builder"; U.generate.scripts.OnClick(U.generate)
+ assert(U.query:GetText() == 'name:"Copper" q>=2' and not U.preview and R.db.categories[1].query == original, U.query:GetText() .. " | " .. tostring(U.message) .. " | preview " .. tostring(U.preview ~= nil))
+ assert(not R.CategoryTools:ApplyPreview(old, U.query:GetText()), "generation invalidates old draft consent")
+ U:RunPreview(); old = U.preview.token; U.mode = "builder"; U.builderValue:SetText("3"); U.builderValue.scripts.OnTextChanged(U.builderValue)
+ assert(not U.preview and not R.CategoryTools:ApplyPreview(old), "visual value edit revokes private consent without changing text draft")
+ assert(U.query:GetText() == 'name:"Copper" q>=2')
+ for _, font in ipairs({ 6, 12, 24 }) do R.settings.fontSize = font; R.Widgets:UpdateFonts(); env.UIParent:SetSize(640, 480); U:Refresh()
+  assert(U.frame:GetWidth() <= 624 and U.frame:GetHeight() <= 464 and U.pageSize >= 1)
+  local _, _, _, _, y = U.rows[1]:GetPoint(); local _, _, _, _, footerY = U.previous:GetPoint(); assert(-y + U.rows[1]:GetHeight() <= -footerY, "builder row never covers primary footer")
+ end
+ U.rows[1].scripts.OnClick(U.rows[1]); assert(U.builderSelection == 1); U.clauseRemove.scripts.OnClick(U.clauseRemove); assert(#U.builderClauses == 1)
+ U:RunPreview(); assert(U.preview); U.save.scripts.OnClick(U.save); assert(R.db.categories[1].query == 'name:"Copper" q>=2')
+ assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+local function padBoot()
+ return boot(function(e) e.__pad = true; e.C_GamePad = { IsEnabled = function() return e.__pad end }; e.GetCurrentKeyBoardFocus = function() return e.__focus end end)
+end
+test("controller has one visible window owner and explicit native region category and action focus", function()
+ local env, R = padBoot(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Open(); R.BankUI:Open(); R.GuildUI:Open(); env.__settle(3)
+ local enabled = {}; for _, window in ipairs(R.UIList) do if window.frame.gamepad then enabled[#enabled + 1] = window end end
+ assert(#enabled == 1 and enabled[1] == R.GuildUI, "only newest owner captures")
+ enabled[1].frame.scripts.OnGamePadButtonDown(enabled[1].frame, "PADBACK"); assert(R.gamepadUI == R.UI, "one event advances exactly one owner")
+ R.UI.btnPadFocus.scripts.OnClick(R.UI.btnPadFocus, "LeftButton"); assert(R.UI.padRegion == "Categories")
+ assert(R.UI:HandlePadButton("PADDDOWN")); local chosen = R.UI:PadCategories()[R.UI.padIndex]; assert(R.UI:HandlePadButton("PAD1") and R.UI.category == chosen.id)
+ assert(R.UI.btnPadFocus.text:GetText():find(chosen.name, 1, true), "visible active category label")
+ R.settings.fontSize = 24; env.UIParent:SetSize(640, 480); R.UI:UpdatePadFocus()
+ assert(env.GameTooltip:IsShown() and env.GameTooltip:GetText():find(chosen.name, 1, true), "controller exposes full category context automatically without mouse hover")
+ R.UI.btnPadFocus.scripts.OnClick(R.UI.btnPadFocus, "LeftButton"); assert(R.UI.padRegion == "Actions")
+ assert(R.UI:HandlePadButton("PAD1") and R.CategoryUI.frame:IsShown(), "first safe action opens Category Tools")
+ R.CategoryUI.frame.scripts.OnGamePadButtonDown(R.CategoryUI.frame, "PAD2"); assert(not R.CategoryUI.frame:IsShown() and R.UI.frame.gamepad)
+ R.UI:Close(); assert(R.gamepadUI ~= R.UI and R.gamepadUI.frame:IsShown(), "closing owner selects another visible owner")
+ local owner = R.gamepadUI; owner.frame.IsVisible = function() return false end; assert(not owner:HandlePadButton("PAD1"), "hidden ancestor cannot consume")
+end)
+
+test("controller helper and typing boundaries preserve native popup priority keyboard input and cached inventory", function()
+ local env, R = padBoot(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Open(); env.__settle(2); R.UI:HandlePadButton("PADDDOWN")
+ local used, favorites, junk = 0, R.DeepCopy(R.db.favorites), R.DeepCopy(R.db.junk); R.API.UseContainerItem = function() used = used + 1 end
+ for _, show in ipairs({ function() R.CategoryUI:Show(R.UI, "all") end, function() R.KitsUI:Show() end, function() R.Planning:Show("restock") end, function() R.Tools:Show("keep") end, function() R.Options:Show("general") end }) do
+  show(); local helper = R:GamepadForeground(); assert(helper and not R.UI.frame.gamepad)
+  for _, key in ipairs({ "PAD1", "PAD3", "PAD4" }) do assert(not R.UI:HandlePadButton(key)) end
+  helper.scripts.OnGamePadButtonDown(helper, "PAD2"); assert(not helper:IsShown(), "helper Back closes foreground only")
+ end
+ R.KitsUI:Show(); R.KitsUI.name:SetFocus(); env.__focus = R.KitsUI.name
+ assert(not R.UI:HandlePadButton("PAD1") and not R.UI:HandleNavKey("ENTER") and not R.UI:HandleNavKey("SPACE")); assert(R.KitsUI.frame:IsShown())
+ R.KitsUI.frame.scripts.OnGamePadButtonDown(R.KitsUI.frame, "PAD2"); assert(R.KitsUI.frame:IsShown(), "Back never steals typing")
+ R.KitsUI.name:ClearFocus(); env.__focus = nil; R:Fire("GAMEPAD_CONTEXT_CHANGED")
+ env.StaticPopup1 = env.CreateFrame("Frame", "StaticPopup1"); env.StaticPopup1:Hide(); R:WatchGamepadPopups(); env.StaticPopup1:Show()
+ R.KitsUI.frame.scripts.OnGamePadButtonDown(R.KitsUI.frame, "PAD2"); assert(R.KitsUI.frame:IsShown() and env.StaticPopup1:IsShown(), "native confirmation takes priority")
+ env.StaticPopup1:Hide(); assert(R.KitsUI.frame.gamepad); R.KitsUI.frame.scripts.OnGamePadButtonDown(R.KitsUI.frame, "PAD2"); assert(R.UI.frame.gamepad)
+ R.UI.charKey = "Alt-Test"; R.db.chars["Alt-Test"] = { name = "Alt", realm = "Test", containers = { [0] = { size = 1, slots = { [1] = { l = "item:700", i = 700, c = 1 } } } }, equipped = {}, mail = {} }; R.UI:Refresh(); R.UI:HandlePadButton("PADDDOWN")
+ for _, key in ipairs({ "PAD1", "PAD3", "PAD4" }) do assert(not R.UI:HandlePadButton(key), "cached item mutation blocked") end
+ assert(used == 0 and next(R.db.favorites) == next(favorites) and next(R.db.junk) == next(junk))
+end)
+
+test("controller selection cannot follow recycled entries and optional failures yield without mutations", function()
+ local env, R = padBoot(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Open(); env.__settle(2); R.UI:HandlePadButton("PADDDOWN"); assert(R.UI.selected.id == 700)
+ env.__addItem(0, 1, 701, 1, { name = "Replacement" }); local uses = 0; R.API.UseContainerItem = function() uses = uses + 1 end
+ assert(not R.UI:HandlePadButton("PAD1") and uses == 0, "fresh source identity blocks replacement before deferred refresh")
+ R.Data:ScanInventory(); R.UI:Refresh(); assert(R.UI.selected == nil)
+ R.KitsUI:Show(); env.__pad = false; env.__ev("GAME_PAD_DISCONNECTED"); assert(not R.KitsUI.frame.gamepad); R.KitsUI.frame.scripts.OnGamePadButtonDown(R.KitsUI.frame, "PAD2"); assert(R.KitsUI.frame:IsShown())
+ env.__pad = true; R.settings.gamepadNav = false; R:Fire("GAMEPAD_CONTEXT_CHANGED"); assert(not R.KitsUI.frame.gamepad); R.settings.gamepadNav = true
+ env.GetCurrentKeyBoardFocus = function() error("unavailable") end; assert(not R.UI:HandlePadButton("PAD1")); env.GetCurrentKeyBoardFocus = false
+ R.KitsUI.frame:Hide(); R.UI:HandlePadButton("PADDDOWN"); assert(not R.UI:HandlePadButton("PAD1"), "unknown focus capability remains browsing-safe")
+ env.GetCurrentKeyBoardFocus = function() return nil end; env.__combat = true; assert(not R.UI:HandlePadButton("PAD1") and not R.UI:CyclePadRegion()); env.__combat = false
+ env.C_GamePad.IsEnabled = function() error("unavailable") end; assert(not R.UI:HandlePadButton("PADDDOWN"))
+ assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("kits save named role and profession snapshots and apply only reviewed atomic configuration merges", function()
+ local env, R = boot(); local K = R.Kits
+ local nativeCalls = 0
+ R.API.PickupContainerItem = function() nativeCalls = nativeCalls + 1 end; R.API.UseContainerItem = function() nativeCalls = nativeCalls + 1 end
+ assert(K:Save("Tank", "Role", { [700] = 3 }, { [700] = 5, [701] = 10 }))
+ assert(K:Save("Alchemy", "Profession", { [702] = 10 }, { [702] = 20 }))
+ assert(not K:Save("Tank", "Role", {}, {})); assert(not K:Save("Tank", "Role", {}, {}, "yes")); assert(not K:Preview("Tank", 1))
+ R.db.keepQuantities = { [700] = 8, [799] = 2 }; R.db.restockTargets = { [700] = 4, [799] = 7 }
+ local preview = assert(K:Preview("Tank")); assert(preview.keep[700] == 8 and preview.targets[700] == 4 and preview.targets[701] == 10 and preview.keep[799] == 2)
+ assert(preview.rows[1].detail:find("Keep Exceeds Restock Target", 1, true))
+ local oldRestock = R.Restock:Preview(); R.Tools:Show("preview"); R.Tools.queryBox:SetText("copper"); R.Tools:RunPreview(); local oldRule = R.Tools.preview
+ assert(K:Apply(preview.token)); assert(R.Restock.latest == nil and not R.Tools.preview and not R.Junk:EnableRule(oldRule))
+ assert(not R.Restock:Execute(oldRestock)); assert(not K:Apply(preview.token))
+ preview = assert(K:Preview("Tank", true)); assert(K:Apply(preview.token)); assert(R.db.keepQuantities[700] == 3 and R.db.restockTargets[700] == 5 and R.db.keepQuantities[799] == 2 and R.db.restockTargets[799] == 7)
+ for _, mode in ipairs({ "keep", "target", "kit", "public", "token", "busy" }) do
+  local p = assert(K:Preview("Alchemy")); local beforeKeep, beforeTargets = R.DeepCopy(R.db.keepQuantities), R.DeepCopy(R.db.restockTargets)
+  if mode == "keep" then R.db.keepQuantities[800] = 1
+  elseif mode == "target" then R.db.restockTargets[800] = 1
+  elseif mode == "kit" then R.db.kits.Alchemy.description = "Changed"
+  elseif mode == "public" then p.keep[702] = 999
+  elseif mode == "token" then p.token.extra = true
+  elseif mode == "busy" then R.Mover:Show() end
+  assert(not K:Apply(p.token), "accepted stale kit " .. mode); assert(not R.db.keepQuantities[702] and not R.db.restockTargets[702])
+  R.db.keepQuantities, R.db.restockTargets = beforeKeep, beforeTargets; R.Mover:Hide()
+ end
+ assert(K:Delete("Tank")); assert(R.db.keepQuantities[700] == 3 and R.db.restockTargets[700] == 5)
+ assert(nativeCalls == 0, "kits never request inventory actions")
+end)
+
+test("kits enforce bounded maps and round-trip literal names empty markers and legacy settings atomically", function()
+ local env, R = boot(); local K = R.Kits
+ assert(not K:Save("Bad", "Role", { [700] = math.huge }, {})); assert(not K:Save("Bad", "Other", {}, {}))
+ local map = {}; for id = 1, 501 do map[id] = 1 end; assert(not K:Save("Bad", "Role", map, {}))
+ assert(K:Save("Alchemy;=%", "Profession", { [700] = 10 }, { [701] = 20 }))
+ local exported = R:ExportSettings(); R.db.kits = {}; assert(R:ImportSettings(exported)); assert(R.db.kits["Alchemy;=%"].keep[700] == 10)
+ local before = R:ExportSettings(); assert(not R:ImportSettings("RUM1;scale=1.8;kits.present=1;kit1.name=Bad;kit1.kind=Role;kit1.keep=1:2,1:3")); assert(R:ExportSettings() == before)
+ assert(R:ImportSettings("RUM1;scale=1")); assert(R.db.kits["Alchemy;=%"])
+ assert(R:ImportSettings("RUM1;kits.present=1")); assert(next(R.db.kits) == nil)
+ for i = 1, 32 do assert(K:Save("Kit " .. i, "Custom", {}, {})) end
+ assert(not K:Save("Too Many", "Custom", {}, {})); assert(K:Save("Kit 1", "Custom", {}, {}, true))
+ R:SaveProfile("Settings Only"); K:Delete("Kit 1"); assert(R:ApplyProfile("Settings Only") and not R.db.kits["Kit 1"])
+end)
+
+test("native kit chooser editing merge and confirmations preserve quantities until explicit apply", function()
+ local env, R = boot(); R.Junk:SetKeep(700, 2); R.Restock:SetTarget(700, 5); R.KitsUI:Show()
+ local U = R.KitsUI; U.name:SetText("Tank"); U.kind = "Role"; U.save.scripts.OnClick(U.save); assert(R.db.kits.Tank.keep[700] == 2)
+ U.itemID:SetText("701"); U.keep:SetText("3"); U.target:SetText("6"); U.edit.scripts.OnClick(U.edit); assert(R.db.kits.Tank.targets[701] == 6 and not R.db.restockTargets[701])
+ local menu; R.Widgets.Menu = function(_, _, items) menu = items end; U.choose.scripts.OnClick(U.choose); menu[1].func(); assert(U.selected == "Tank")
+ U.previewButton.scripts.OnClick(U.previewButton); assert(U.preview and not R.db.restockTargets[701]); U.apply.scripts.OnClick(U.apply)
+ assert(not R.db.restockTargets[701]); local token = U.preview.token; env.StaticPopupDialogs.RUMMAGE_APPLY_KIT.OnAccept(nil, token); assert(R.db.restockTargets[701] == 6)
+ for _, font in ipairs({ 6, 12, 24 }) do R.settings.fontSize = font; R.Widgets:UpdateFonts(); env.UIParent:SetSize(640, 480); U:Refresh(); assert(U.frame:GetWidth() <= 624 and U.frame:GetHeight() <= 464 and U.pageSize >= 1); local _, _, _, _, y = U.rows[1]:GetPoint(); assert(-y + U.rows[1]:GetHeight() <= U.frame:GetHeight() - U.next:GetHeight() - 8) end
+ U.delete.scripts.OnClick(U.delete); assert(R.db.kits.Tank); local identity = R.db.kits.Tank; env.StaticPopupDialogs.RUMMAGE_DELETE_KIT.OnAccept(nil, { name = "Tank", identity = identity }); assert(not R.db.kits.Tank and R.db.restockTargets[701] == 6)
+ assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("capacity explanations share destination rules preserve snapshots and distinguish exact links unknown locks and families", function()
+ local env, R = boot(); local P = R.InventoryPlan
+ local source = { bag = 0, slot = 1, id = 700, link = "item:700:variantA", count = 20, meta = { stack = 20, stackKnown = true, family = 32, familyKnown = true } }
+ local destinations = { known = true, unknownReasons = {}, slots = {
+  { bag = 0, slot = 1, family = 0, familyKnown = true },
+  { bag = 1, slot = 1, family = 32, familyKnown = true }, { bag = 1, slot = 2, family = 0, familyKnown = true },
+  { bag = 1, slot = 3, family = 1, familyKnown = true }, { bag = 1, slot = 4, family = 32, familyKnown = true, locked = true },
+  { bag = 1, slot = 5, family = 32, familyKnown = true, link = source.link, count = 12 },
+  { bag = 1, slot = 6, family = 32, familyKnown = true, link = "item:700:variantB", count = 1 },
+  { bag = 1, slot = 7, family = 32, familyKnown = true, link = source.link, count = 20 },
+ } }
+ local before = R.DeepCopy(destinations); local result = P:ExplainCapacity(source, destinations)
+ assert(result.known and result.compatibleEmptySlots == 2 and result.emptyUnits == 40 and result.mergeUnits == 8 and result.incompatibleEmptySlots == 1 and result.lockedDestinations == 1 and result.fullStacks == 1)
+ local d, room = P:Destination(source, destinations.slots); assert(d.slot == 5 and room == 8)
+ assert(destinations.slots[6].count == before.slots[6].count and destinations.slots[1].link == nil, "explanation does not mutate snapshots")
+ source.meta.stackKnown = false; result = P:ExplainCapacity(source, destinations); assert(not result.known and result.mergeUnits == nil and result.emptyUnits == nil)
+ source.meta.stackKnown = true; source.locked = true; destinations.known = false; destinations.unknownReasons = { "Visit A Banker" }
+ result = P:ExplainCapacity(source, destinations); assert(not result.known and result.detail:find("Visit A Banker", 1, true) and result.detail:find("Source Is Locked", 1, true))
+ source.locked = false; source.meta.family = 1; result = P:ExplainCapacity(source, { known = true, slots = { destinations.slots[2] } }); assert(result.compatibleEmptySlots == 0 and result.incompatibleEmptySlots == 1)
+ R.API.SplitContainerItem = false
+ local partial = { known = true, slots = { { bag = 1, slot = 10, link = source.link, count = 8 }, { bag = 1, slot = 11, link = source.link, count = 8 } } }
+ result = P:ExplainCapacity(source, partial); assert(result.mergeUnits == 24 and result.detail:find("Exact Split Unsupported", 1, true), "first canonical placement needs split despite total room")
+ source.count = nil; result = P:ExplainCapacity(source, partial); assert(not result.known and result.detail:find("Source Quantity Unknown", 1, true))
+end)
+
+test("category explanations preserve canonical manual empty builtin and plugin semantics without caller mutation", function()
+ local env, R = boot(); local C = R.CategoryTools
+ local e = { id = 700, link = "item:700", name = "Copper", lname = "copper", count = 1, info = { class = 7, ltype = "trade goods", lsub = "metal", lslot = "" } }
+ local idx = R.Categories:AddCustom("Manual", "", nil, 700)
+ local id = "custom" .. idx
+ local result = assert(C:Explain(id, e)); assert(result.matched and result.explicit and result.source == "Explicit Assignment")
+ e.id = 701; result = assert(C:Explain(id, e)); assert(not result.matched and result.source == "Manual Assignments Only")
+ R.Categories:ClearItems(idx); result = assert(C:Explain(id, e)); assert(result.matched and result.source == "Empty Filter Matches All")
+ result = assert(C:Explain("all", { id = 1 })); assert(result.matched and not result.unknown)
+ R.Categories:RegisterPlugin("hostile;=%", "Plugin", nil, function(entry) entry.name = "Corrupted"; return true end)
+ result = assert(C:Explain("plugin:hostile;=%", e)); assert(result.matched and result.source == "Plugin Predicate" and e.name == "Copper")
+ R.Search:RegisterKeyword("hostile", function(entry) entry.name = "Corrupted"; return true end)
+ local preview = assert(C:Preview(id, "#hostile", { e })); assert(#preview.kept == 1 and e.name == "Copper")
+ for _, q in ipairs({ 'name:"Copper', "(copper", "copper)", string.rep("!", 17) .. "copper", string.rep("(", 17) .. "copper" .. string.rep(")", 17), string.rep("x", 513) }) do
+  assert(not C:Preview(id, q, { e }), "invalid query accepted " .. q)
+ end
+end)
+
+test("category pins retain stable identities profiles imports and strict existing secondary sorting", function()
+ local env, R = boot(); local C = R.CategoryTools
+ local a = R.Categories:AddCustom("A", ""); R.Categories:AddCustom("B", "")
+ local key = C:Key("custom1"); assert(C:Pin("custom1", 700)); assert(C:Pin("custom1", 701)); assert(C:Pin("custom1", 700))
+ assert(#R.settings.categoryPins[key] == 2); assert(C:MovePin("custom1", 701, -1)); assert(C:PinRank("custom1", 701) == 1)
+ assert(not C:Pin("custom1", math.huge)); assert(not C:MovePin("custom1", 701, -1)); assert(not C:MovePin("custom1", 701, 0))
+ R:SaveProfile("Pins"); assert(C:Unpin("custom1", 701)); assert(R:ApplyProfile("Pins")); assert(C:PinRank("custom1", 701) == 1)
+ R.Categories:MoveCustom(a, 1); assert(C:Key("custom2") == key and C:PinRank("custom2", 701) == 1 and not C:PinRank("custom1", 701))
+ local order = { { id = 702, slot = 1 }, { id = 700, slot = 3 }, { id = 701, slot = 4 }, { id = 701, slot = 2 } }
+ table.sort(order, C:Comparator("custom2", function(x, y) return x.slot < y.slot end))
+ assert(order[1].id == 701 and order[1].slot == 2 and order[2].slot == 4 and order[3].id == 700 and order[4].id == 702)
+ R.Categories:RegisterPlugin("odd;=%", "Odd", nil, function() return true end); assert(C:Pin("plugin:odd;=%", 703))
+ local exported = R:ExportSettings(); R.settings.categoryPins = {}; assert(R:ImportSettings(exported)); assert(C:PinRank("custom2", 701) == 1 and C:PinRank("plugin:odd;=%", 703) == 1)
+ local saved = R:ExportSettings(); assert(not R:ImportSettings("RUM1;scale=1.8;categoryPins.present=1;pin.all=1,1")); assert(R:ExportSettings() == saved, "invalid pins reject atomically")
+ assert(R:ImportSettings("RUM1;scale=1")); assert(C:PinRank("custom2", 701) == 1, "legacy strings preserve pins")
+ R.Categories:RemoveCustom(2); R.Categories:AddCustom("New", ""); assert(C:Key("custom2") ~= key, "deleted identity never reused")
+ assert(R:ApplyProfile("Pins")); assert(not C:PinRank("custom2", 701), "dormant profile pins never attach to new category")
+ assert(R:ImportSettings("RUM1;categoryPins.present=1")); assert(next(R.settings.categoryPins) == nil)
+end)
+
+test("category preview consent rejects public mutation stale scopes definitions reordering and hidden-host inventory changes", function()
+ local env, R = boot(); local C = R.CategoryTools
+ R.Categories:AddCustom("Cloth", "copper"); R.Categories:AddCustom("Other", "")
+ R.UI:Open(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Refresh()
+ local preview = assert(C:Preview("custom1", "", R.UI.allEntries, "Bags", R.UI))
+ assert(R.db.categories[1].query == "copper"); assert(C:ApplyPreview(preview.token, "")); assert(R.db.categories[1].query == "")
+ assert(not C:ApplyPreview(preview.token, ""), "tokens single use")
+ preview = assert(C:Preview("custom1", "copper", R.UI.allEntries, "Bags", R.UI)); R.Categories:MoveCustom(1, 1)
+ assert(not C:ApplyPreview(preview.token, "copper"), "reorder invalidates consent")
+ preview = assert(C:Preview("custom2", "copper", R.UI.allEntries, "Bags", R.UI)); R.db.categories[2].name = "Renamed"
+ assert(not C:ApplyPreview(preview.token, "copper"))
+ preview = assert(C:Preview("custom2", "copper", R.UI.allEntries, "Bags", R.UI)); assert(not C:ApplyPreview(preview.token, "other"))
+ preview = assert(C:Preview("custom2", "copper", R.UI.allEntries, "Bags", R.UI)); R.UI:Close()
+ env.__addItem(0, 2, 701, 1, { name = "Other" }); R.Data:ScanInventory(); R:Fire("DATA_CHANGED")
+ preview.added, preview.removed, preview.kept = {}, {}, {}; assert(not C:ApplyPreview(preview.token, "copper"), "public mutation cannot rewrite inventory consent")
+ preview = assert(C:Preview("custom2", "copper", R.UI.allEntries, "Bags", R.UI))
+ assert(#preview.kept == 1 and #preview.removed == 1, "fresh hidden-host preview rebuilds canonical inventory rather than old UI entries")
+ assert(C:ApplyPreview(preview.token, "copper"))
+ preview = assert(C:Preview("custom2", "", {}, "Provided Inventory")); R:Fire("DATA_CHANGED"); assert(not C:ApplyPreview(preview.token, ""), "hostless scope invalidates on data change")
+end)
+
+test("category native controls callbacks and paged large typography stay within the minimum viewport", function()
+ local env, R = boot(); local idx = R.Categories:AddCustom("Tools", "")
+ R.UI:Open(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Refresh()
+ local entry = R.UI.allEntries[1]; local menu
+ R.Widgets.Menu = function(_, _, items) menu = items end
+ for _, mode in ipairs({ "list", "grid" }) do
+  R.settings.viewMode = mode; R.UI:Refresh(); R.UI.toolsEntry = R.DeepCopy(entry)
+  R.UI.histBtn.scripts.OnClick(R.UI.histBtn); assert(menu[2].text == "Item Tools"); menu[2].func()
+  assert(R.CategoryUI.frame:IsShown() and R.CategoryUI.selected.id == entry.id, "native header action reaches item tools in " .. mode)
+ end
+ R.UI:ShowCategoryMenu(R.UI.frame, R.Categories:Get("all")); assert(menu[2].text == "Category Tools"); menu[2].func(); assert(R.CategoryUI.frame:IsShown())
+ R.UI:ShowItemToolsMenu(R.UI.frame, entry); menu[3].func(); assert(R.CategoryTools:PinRank("all", entry.id) == 1)
+ menu[2].func(); assert(R.CategoryUI.selected.id == entry.id)
+ R.CategoryUI:Show(R.UI, "custom" .. idx, entry)
+ for _, font in ipairs({ 6, 12, 24 }) do
+  R.settings.fontSize = font; R.Widgets:UpdateFonts(); env.UIParent:SetSize(640, 480); R.CategoryUI:Refresh()
+  local U = R.CategoryUI; assert(U.frame:GetWidth() <= 624 and U.frame:GetHeight() <= 464 and U.pageSize >= 1)
+  assert(U.close:GetHeight() >= math.max(24, font + 12) and U.save:GetHeight() >= math.max(24, font + 12))
+  local _, _, _, _, y = U.next:GetPoint(); assert(-y + U.next:GetHeight() <= U.frame:GetHeight())
+ end
+ R.CategoryUI.query:SetText("copper"); R.CategoryUI.previewButton.scripts.OnClick(R.CategoryUI.previewButton)
+ assert(R.CategoryUI.preview); R.CategoryUI.save.scripts.OnClick(R.CategoryUI.save); assert(R.db.categories[idx].query == "copper")
+ assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("open category tools and item menus never pin a replacement after category reorder or deletion", function()
+ local env, R = boot(); R.Categories:AddCustom("First", ""); R.Categories:AddCustom("Second", "")
+ R.UI:Open(); local entry = { id = 700, name = "Copper", link = "item:700" }
+ R.CategoryUI:Show(R.UI, "custom1", entry); local key = R.CategoryTools:Key("custom1")
+ R.Categories:MoveCustom(1, 1); R.CategoryUI.pin.scripts.OnClick(R.CategoryUI.pin)
+ assert(R.CategoryTools:PinRank("custom2", 700) == 1 and not R.CategoryTools:PinRank("custom1", 700))
+ assert(R.CategoryUI.status:GetText():find("Pin Preferences Saved", 1, true))
+ R.CategoryUI:Show(R.UI, "custom2", entry); R.Categories:MoveCustom(2, -1)
+ R.CategoryUI.query:SetText("copper"); R.CategoryUI.previewButton.scripts.OnClick(R.CategoryUI.previewButton)
+ R.CategoryUI.save.scripts.OnClick(R.CategoryUI.save)
+ assert(R.db.categories[1].name == "First" and R.db.categories[1].query == "copper" and R.db.categories[2].query == "", "preview resolves original stable category before dispatch")
+ R.Categories:MoveCustom(1, 1)
+ R.Categories:RemoveCustom(2); R.CategoryUI.pin.scripts.OnClick(R.CategoryUI.pin); assert(not R.settings.categoryPins[key])
+ R.UI:SetCategory("custom1"); local menu; R.Widgets.Menu = function(_, _, items) menu = items end
+ R.UI:ShowItemToolsMenu(R.UI.frame, entry); R.Categories:RemoveCustom(1); R.Categories:AddCustom("Replacement", "")
+ menu[3].func(); assert(not R.CategoryTools:PinRank("custom1", 700), "old menu never pins replacement")
+end)
+
+test("category pins sort the same filtered list and grid while reload sanitization preserves stable profile identities", function()
+ local env, R = boot(); R.UI:Open(); R.settings.groupBy = "none"
+ env.__addItem(0, 1, 700, 1, { name = "Alpha" }); env.__addItem(0, 2, 701, 1, { name = "Zulu" }); R.Data:ScanInventory()
+ assert(R.CategoryTools:Pin("all", 701)); assert(R.CategoryTools:Pin("all", 999))
+ for _, mode in ipairs({ "list", "grid" }) do
+  R.settings.viewMode = mode; R.UI.search = ""; R.UI:Refresh(); assert(R.UI.entries[1].id == 701)
+  R.UI.search = "Alpha"; R.UI:Refresh(); assert(#R.UI.entries == 1 and R.UI.entries[1].id == 700, "pins never bypass search")
+ end
+ R.Categories:AddCustom("Stable", ""); assert(R.CategoryTools:Pin("custom1", 700)); R:SaveProfile("Saved")
+ local before = R.CategoryTools:Key("custom1"); local saved = R.DeepCopy(R.db)
+ local _, R2 = boot(function(e) e.RummageDB = saved end)
+ assert(R2.CategoryTools:Key("custom1") == before and R2.CategoryTools:PinRank("custom1", 700) == 1)
+ local _, R3 = boot(function(e) e.RummageDB = { categorySequence = 5, categories = { { uid = 3, name = "First" }, { uid = 3, name = "Duplicate" } },
+  settings = { categoryPins = { all = { 1, 1, -1, math.huge, 2 }, ["custom:3"] = { 700 } } }, profiles = { Dormant = { categoryPins = { ["custom:50"] = { 701 } } } } } end)
+ assert(R3.db.categories[1].uid == 3 and R3.db.categories[2].uid > 50)
+ assert(#R3.settings.categoryPins.all == 2 and R3.settings.categoryPins.all[2] == 2)
+ assert(not R3:ImportSettings("RUM1;cat1.name=A;cat1.uid=1;cat2.name=B;cat2.uid=1"))
+ R3.db.categorySequence = 2147483646; assert(not R3.Categories:AddCustom("Exhausted", ""), "bounded identity exhaustion rejects")
+end)
+
 test("addon loads, logs in and opens the window", function()
   local env, R = boot()
   assert(R.UI and R.UI.frame, "no main frame")

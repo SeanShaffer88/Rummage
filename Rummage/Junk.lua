@@ -71,6 +71,7 @@ Junk.MerchantOpen = MerchantOpen
 
 -- Inventory-only planner shared by preview and execution; reserves count every variant.
 local previews = setmetatable({}, { __mode = "k" })
+function Junk:InvalidatePreviews() wipe(previews) end
 local function integer(v, maximum)
  return type(v) == "number" and v == v and v >= 0 and v <= maximum and v == math.floor(v)
 end

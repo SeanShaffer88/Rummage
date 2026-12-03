@@ -1,5 +1,7 @@
 # Rummage tests
 
+The 1.15.0 suite totals 167 offline Lua cases. Added groups cover category explanations and canonical previews, stable per-category profile pins, named kit merges and atomic settings imports, specialty-slot capacity diagnostics, controller ownership/foreground/typing/identity guards, and the native visual query editor. UI fixtures exercise fonts 6, 12 and 24 at a 640×480 viewport. Guard mutations must fail the relevant regression before restoration. Live verification was deferred; these mocks do not qualify real input propagation, taint or server timing.
+
 Offline tests: every addon file is loaded under **Lua 5.1** (via `lupa.lua51`) against a
 small fake WoW client (`wowstub.lua`) — a stub, not a game emulator.
 An installed Lua 5.1 executable can run the same suite without lupa: set `LUA51`
