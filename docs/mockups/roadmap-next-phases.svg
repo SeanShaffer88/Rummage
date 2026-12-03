@@ -60,20 +60,22 @@
   <g transform="translate(612 486)">
    <rect width="564" height="378" rx="5" fill="#252a32" stroke="#b28e4d"/>
    <text x="18" y="31" font-size="19" fill="#e8bc65">Category Tools — Visual Query</text>
-   <text x="18" y="66" font-size="14">Combine Clauses: All Must Match</text>
-   <rect x="18" y="83" width="526" height="42" fill="#171b21" stroke="#666054"/>
-   <text x="30" y="110" font-size="15">Name Contains        Healing Potion</text>
-   <rect x="18" y="135" width="526" height="42" fill="#171b21" stroke="#666054"/>
-   <text x="30" y="162" font-size="15">Quality                 At Least Common</text>
+   <text x="18" y="66" font-size="14">Fields: Name Contains · Contains · Healing Potion</text>
+   <rect x="18" y="83" width="164" height="34" fill="#323842" stroke="#666054"/>
+   <text x="32" y="106" font-size="14">Add / Update Clause</text>
+   <rect x="192" y="83" width="164" height="34" fill="#323842" stroke="#666054"/>
+   <text x="211" y="106" font-size="14">Remove Clause</text>
+   <rect x="366" y="83" width="178" height="34" fill="#4b4130" stroke="#b28e4d"/>
+   <text x="389" y="106" font-size="14">Generate Query</text>
+   <text x="18" y="151" font-size="15">Clause 1: Name Contains Healing Potion</text>
+   <text x="18" y="181" font-size="15">Clause 2: Quality &gt;= 1</text>
    <text x="18" y="214" font-size="14" fill="#e8bc65">Generated Canonical Query</text>
    <text x="18" y="244" font-size="15">name:"Healing Potion" q&gt;=1</text>
    <text x="18" y="277" font-size="13" fill="#b7b9bd">Generate Replaces Draft Only · Preview Before Saving</text>
    <rect x="18" y="306" width="154" height="36" fill="#4b4130" stroke="#b28e4d"/>
-   <text x="39" y="329" font-size="14">Generate Query</text>
-   <rect x="184" y="306" width="154" height="36" fill="#323842" stroke="#666054"/>
-   <text x="219" y="329" font-size="14">Preview</text>
-   <rect x="350" y="306" width="194" height="36" fill="#323842" stroke="#666054"/>
-   <text x="387" y="329" font-size="14">Text Mode</text>
+   <text x="48" y="329" font-size="14">New Clause</text>
+   <text x="186" y="320" font-size="13" fill="#b7b9bd">Reuses Bottom Pin Slot In Builder Mode</text>
+   <text x="186" y="342" font-size="13" fill="#b7b9bd">Preview / Save Query Remain In Top Bar</text>
   </g>
   <text x="24" y="900" font-size="13" fill="#b7b9bd">Each surface pages or reflows at large fonts. Existing native host callbacks retain all consent and combat guards.</text>
  </g>
