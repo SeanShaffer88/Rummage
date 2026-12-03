@@ -326,7 +326,8 @@ function UI:CreateHeader()
 	histBtn.tex:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
 	histBtn.tex:SetRotation(-math.pi / 2)
 	histBtn:SetScript("OnClick", function() UI:ShowHistoryMenu(histBtn) end)
-	W:SetTooltip(histBtn, "Recent searches")
+	self.histBtn = histBtn
+	W:SetTooltip(histBtn, "Search History And Item Tools", "Open Item Tools for the selected or last hovered item in either view.")
 	search:SetScript("OnTextChanged", function(self)
 		local t = self:GetText() or ""
 		hint:SetShown(t == "" and not self:HasFocus())
@@ -1016,7 +1017,7 @@ function UI:Refresh()
 		if ok then final[#final + 1] = e end
 	end
 
-	tsort(final, R.Columns:Comparator(s.sortKey, s.sortAsc))
+	tsort(final, R.CategoryTools:Comparator(self.category, R.Columns:Comparator(s.sortKey, s.sortAsc)))
 	self.entries = final
 
 	self:UpdateChips()

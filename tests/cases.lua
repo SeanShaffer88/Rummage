@@ -15,6 +15,128 @@ local function boot(setup)
   return env, ns.R
 end
 
+test("category explanations preserve canonical manual empty builtin and plugin semantics without caller mutation", function()
+ local env, R = boot(); local C = R.CategoryTools
+ local e = { id = 700, link = "item:700", name = "Copper", lname = "copper", count = 1, info = { class = 7, ltype = "trade goods", lsub = "metal", lslot = "" } }
+ local idx = R.Categories:AddCustom("Manual", "", nil, 700)
+ local id = "custom" .. idx
+ local result = assert(C:Explain(id, e)); assert(result.matched and result.explicit and result.source == "Explicit Assignment")
+ e.id = 701; result = assert(C:Explain(id, e)); assert(not result.matched and result.source == "Manual Assignments Only")
+ R.Categories:ClearItems(idx); result = assert(C:Explain(id, e)); assert(result.matched and result.source == "Empty Filter Matches All")
+ result = assert(C:Explain("all", { id = 1 })); assert(result.matched and not result.unknown)
+ R.Categories:RegisterPlugin("hostile;=%", "Plugin", nil, function(entry) entry.name = "Corrupted"; return true end)
+ result = assert(C:Explain("plugin:hostile;=%", e)); assert(result.matched and result.source == "Plugin Predicate" and e.name == "Copper")
+ R.Search:RegisterKeyword("hostile", function(entry) entry.name = "Corrupted"; return true end)
+ local preview = assert(C:Preview(id, "#hostile", { e })); assert(#preview.kept == 1 and e.name == "Copper")
+ for _, q in ipairs({ 'name:"Copper', "(copper", "copper)", string.rep("!", 17) .. "copper", string.rep("(", 17) .. "copper" .. string.rep(")", 17), string.rep("x", 513) }) do
+  assert(not C:Preview(id, q, { e }), "invalid query accepted " .. q)
+ end
+end)
+
+test("category pins retain stable identities profiles imports and strict existing secondary sorting", function()
+ local env, R = boot(); local C = R.CategoryTools
+ local a = R.Categories:AddCustom("A", ""); R.Categories:AddCustom("B", "")
+ local key = C:Key("custom1"); assert(C:Pin("custom1", 700)); assert(C:Pin("custom1", 701)); assert(C:Pin("custom1", 700))
+ assert(#R.settings.categoryPins[key] == 2); assert(C:MovePin("custom1", 701, -1)); assert(C:PinRank("custom1", 701) == 1)
+ assert(not C:Pin("custom1", math.huge)); assert(not C:MovePin("custom1", 701, -1)); assert(not C:MovePin("custom1", 701, 0))
+ R:SaveProfile("Pins"); assert(C:Unpin("custom1", 701)); assert(R:ApplyProfile("Pins")); assert(C:PinRank("custom1", 701) == 1)
+ R.Categories:MoveCustom(a, 1); assert(C:Key("custom2") == key and C:PinRank("custom2", 701) == 1 and not C:PinRank("custom1", 701))
+ local order = { { id = 702, slot = 1 }, { id = 700, slot = 3 }, { id = 701, slot = 4 }, { id = 701, slot = 2 } }
+ table.sort(order, C:Comparator("custom2", function(x, y) return x.slot < y.slot end))
+ assert(order[1].id == 701 and order[1].slot == 2 and order[2].slot == 4 and order[3].id == 700 and order[4].id == 702)
+ R.Categories:RegisterPlugin("odd;=%", "Odd", nil, function() return true end); assert(C:Pin("plugin:odd;=%", 703))
+ local exported = R:ExportSettings(); R.settings.categoryPins = {}; assert(R:ImportSettings(exported)); assert(C:PinRank("custom2", 701) == 1 and C:PinRank("plugin:odd;=%", 703) == 1)
+ local saved = R:ExportSettings(); assert(not R:ImportSettings("RUM1;scale=1.8;categoryPins.present=1;pin.all=1,1")); assert(R:ExportSettings() == saved, "invalid pins reject atomically")
+ assert(R:ImportSettings("RUM1;scale=1")); assert(C:PinRank("custom2", 701) == 1, "legacy strings preserve pins")
+ R.Categories:RemoveCustom(2); R.Categories:AddCustom("New", ""); assert(C:Key("custom2") ~= key, "deleted identity never reused")
+ assert(R:ApplyProfile("Pins")); assert(not C:PinRank("custom2", 701), "dormant profile pins never attach to new category")
+ assert(R:ImportSettings("RUM1;categoryPins.present=1")); assert(next(R.settings.categoryPins) == nil)
+end)
+
+test("category preview consent rejects public mutation stale scopes definitions reordering and hidden-host inventory changes", function()
+ local env, R = boot(); local C = R.CategoryTools
+ R.Categories:AddCustom("Cloth", "copper"); R.Categories:AddCustom("Other", "")
+ R.UI:Open(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Refresh()
+ local preview = assert(C:Preview("custom1", "", R.UI.allEntries, "Bags", R.UI))
+ assert(R.db.categories[1].query == "copper"); assert(C:ApplyPreview(preview.token, "")); assert(R.db.categories[1].query == "")
+ assert(not C:ApplyPreview(preview.token, ""), "tokens single use")
+ preview = assert(C:Preview("custom1", "copper", R.UI.allEntries, "Bags", R.UI)); R.Categories:MoveCustom(1, 1)
+ assert(not C:ApplyPreview(preview.token, "copper"), "reorder invalidates consent")
+ preview = assert(C:Preview("custom2", "copper", R.UI.allEntries, "Bags", R.UI)); R.db.categories[2].name = "Renamed"
+ assert(not C:ApplyPreview(preview.token, "copper"))
+ preview = assert(C:Preview("custom2", "copper", R.UI.allEntries, "Bags", R.UI)); assert(not C:ApplyPreview(preview.token, "other"))
+ preview = assert(C:Preview("custom2", "copper", R.UI.allEntries, "Bags", R.UI)); R.UI:Close()
+ env.__addItem(0, 2, 701, 1, { name = "Other" }); R.Data:ScanInventory(); R:Fire("DATA_CHANGED")
+ preview.added, preview.removed, preview.kept = {}, {}, {}; assert(not C:ApplyPreview(preview.token, "copper"), "public mutation cannot rewrite inventory consent")
+ preview = assert(C:Preview("custom2", "copper", R.UI.allEntries, "Bags", R.UI))
+ assert(#preview.kept == 1 and #preview.removed == 1, "fresh hidden-host preview rebuilds canonical inventory rather than old UI entries")
+ assert(C:ApplyPreview(preview.token, "copper"))
+ preview = assert(C:Preview("custom2", "", {}, "Provided Inventory")); R:Fire("DATA_CHANGED"); assert(not C:ApplyPreview(preview.token, ""), "hostless scope invalidates on data change")
+end)
+
+test("category native controls callbacks and paged large typography stay within the minimum viewport", function()
+ local env, R = boot(); local idx = R.Categories:AddCustom("Tools", "")
+ R.UI:Open(); env.__addItem(0, 1, 700, 1, { name = "Copper" }); R.Data:ScanInventory(); R.UI:Refresh()
+ local entry = R.UI.allEntries[1]; local menu
+ R.Widgets.Menu = function(_, _, items) menu = items end
+ for _, mode in ipairs({ "list", "grid" }) do
+  R.settings.viewMode = mode; R.UI:Refresh(); R.UI.toolsEntry = R.DeepCopy(entry)
+  R.UI.histBtn.scripts.OnClick(R.UI.histBtn); assert(menu[2].text == "Item Tools"); menu[2].func()
+  assert(R.CategoryUI.frame:IsShown() and R.CategoryUI.selected.id == entry.id, "native header action reaches item tools in " .. mode)
+ end
+ R.UI:ShowCategoryMenu(R.UI.frame, R.Categories:Get("all")); assert(menu[2].text == "Category Tools"); menu[2].func(); assert(R.CategoryUI.frame:IsShown())
+ R.UI:ShowItemToolsMenu(R.UI.frame, entry); menu[3].func(); assert(R.CategoryTools:PinRank("all", entry.id) == 1)
+ menu[2].func(); assert(R.CategoryUI.selected.id == entry.id)
+ R.CategoryUI:Show(R.UI, "custom" .. idx, entry)
+ for _, font in ipairs({ 6, 12, 24 }) do
+  R.settings.fontSize = font; R.Widgets:UpdateFonts(); env.UIParent:SetSize(640, 480); R.CategoryUI:Refresh()
+  local U = R.CategoryUI; assert(U.frame:GetWidth() <= 624 and U.frame:GetHeight() <= 464 and U.pageSize >= 1)
+  assert(U.close:GetHeight() >= math.max(24, font + 12) and U.save:GetHeight() >= math.max(24, font + 12))
+  local _, _, _, _, y = U.next:GetPoint(); assert(-y + U.next:GetHeight() <= U.frame:GetHeight())
+ end
+ R.CategoryUI.query:SetText("copper"); R.CategoryUI.previewButton.scripts.OnClick(R.CategoryUI.previewButton)
+ assert(R.CategoryUI.preview); R.CategoryUI.save.scripts.OnClick(R.CategoryUI.save); assert(R.db.categories[idx].query == "copper")
+ assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("open category tools and item menus never pin a replacement after category reorder or deletion", function()
+ local env, R = boot(); R.Categories:AddCustom("First", ""); R.Categories:AddCustom("Second", "")
+ R.UI:Open(); local entry = { id = 700, name = "Copper", link = "item:700" }
+ R.CategoryUI:Show(R.UI, "custom1", entry); local key = R.CategoryTools:Key("custom1")
+ R.Categories:MoveCustom(1, 1); R.CategoryUI.pin.scripts.OnClick(R.CategoryUI.pin)
+ assert(R.CategoryTools:PinRank("custom2", 700) == 1 and not R.CategoryTools:PinRank("custom1", 700))
+ assert(R.CategoryUI.status:GetText():find("Pin Preferences Saved", 1, true))
+ R.CategoryUI:Show(R.UI, "custom2", entry); R.Categories:MoveCustom(2, -1)
+ R.CategoryUI.query:SetText("copper"); R.CategoryUI.previewButton.scripts.OnClick(R.CategoryUI.previewButton)
+ R.CategoryUI.save.scripts.OnClick(R.CategoryUI.save)
+ assert(R.db.categories[1].name == "First" and R.db.categories[1].query == "copper" and R.db.categories[2].query == "", "preview resolves original stable category before dispatch")
+ R.Categories:MoveCustom(1, 1)
+ R.Categories:RemoveCustom(2); R.CategoryUI.pin.scripts.OnClick(R.CategoryUI.pin); assert(not R.settings.categoryPins[key])
+ R.UI:SetCategory("custom1"); local menu; R.Widgets.Menu = function(_, _, items) menu = items end
+ R.UI:ShowItemToolsMenu(R.UI.frame, entry); R.Categories:RemoveCustom(1); R.Categories:AddCustom("Replacement", "")
+ menu[3].func(); assert(not R.CategoryTools:PinRank("custom1", 700), "old menu never pins replacement")
+end)
+
+test("category pins sort the same filtered list and grid while reload sanitization preserves stable profile identities", function()
+ local env, R = boot(); R.UI:Open(); R.settings.groupBy = "none"
+ env.__addItem(0, 1, 700, 1, { name = "Alpha" }); env.__addItem(0, 2, 701, 1, { name = "Zulu" }); R.Data:ScanInventory()
+ assert(R.CategoryTools:Pin("all", 701)); assert(R.CategoryTools:Pin("all", 999))
+ for _, mode in ipairs({ "list", "grid" }) do
+  R.settings.viewMode = mode; R.UI.search = ""; R.UI:Refresh(); assert(R.UI.entries[1].id == 701)
+  R.UI.search = "Alpha"; R.UI:Refresh(); assert(#R.UI.entries == 1 and R.UI.entries[1].id == 700, "pins never bypass search")
+ end
+ R.Categories:AddCustom("Stable", ""); assert(R.CategoryTools:Pin("custom1", 700)); R:SaveProfile("Saved")
+ local before = R.CategoryTools:Key("custom1"); local saved = R.DeepCopy(R.db)
+ local _, R2 = boot(function(e) e.RummageDB = saved end)
+ assert(R2.CategoryTools:Key("custom1") == before and R2.CategoryTools:PinRank("custom1", 700) == 1)
+ local _, R3 = boot(function(e) e.RummageDB = { categorySequence = 5, categories = { { uid = 3, name = "First" }, { uid = 3, name = "Duplicate" } },
+  settings = { categoryPins = { all = { 1, 1, -1, math.huge, 2 }, ["custom:3"] = { 700 } } }, profiles = { Dormant = { categoryPins = { ["custom:50"] = { 701 } } } } } end)
+ assert(R3.db.categories[1].uid == 3 and R3.db.categories[2].uid > 50)
+ assert(#R3.settings.categoryPins.all == 2 and R3.settings.categoryPins.all[2] == 2)
+ assert(not R3:ImportSettings("RUM1;cat1.name=A;cat1.uid=1;cat2.name=B;cat2.uid=1"))
+ R3.db.categorySequence = 2147483646; assert(not R3.Categories:AddCustom("Exhausted", ""), "bounded identity exhaustion rejects")
+end)
+
 test("addon loads, logs in and opens the window", function()
   local env, R = boot()
   assert(R.UI and R.UI.frame, "no main frame")

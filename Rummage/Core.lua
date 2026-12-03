@@ -446,6 +446,7 @@ function R:GridCueText(e)
  return (e.fav and ("Favorite " .. e.fav) or "Not Favorite") .. " · " .. (e.junk and "Junk" or "Not Junk") .. " · Q" .. quality .. " " .. names[quality]
 end
 
+R.defaults.categoryPins = {}
 local DB_VERSION = 7
 
 -- Fills missing keys and replaces values whose type differs from the default.
@@ -491,6 +492,7 @@ local function SanitizeSettings(st)
 		st.resetCategoryOnOpen = nil
 	end
 	CopyDefaults(R.defaults, st)
+	st.categoryPins = R.CategoryTools:SanitizePins(st.categoryPins)
 	if st.upgradePoint ~= nil and not ValidPoint(st.upgradePoint) then st.upgradePoint = nil end
 	if st.toolsPoint ~= nil and not ValidPoint(st.toolsPoint) then st.toolsPoint = nil end
 	if st.planningPoint ~= nil and not ValidPoint(st.planningPoint) then st.planningPoint = nil end
@@ -670,6 +672,7 @@ function R:InitDB()
 	for k, v in pairs(db.profiles) do
 		if type(k) ~= "string" or type(v) ~= "table" then db.profiles[k] = nil end
 	end
+	R.CategoryTools:EnsureUIDs(db)
 	if type(db.charProfiles) ~= "table" then db.charProfiles = {} end
 	for k, v in pairs(db.charProfiles) do
 		if type(k) ~= "string" or type(v) ~= "string" then db.charProfiles[k] = nil end
@@ -834,7 +837,8 @@ local function FlattenInto(out, prefix, defaultsNode, settingsNode)
 end
 
 function R:ExportSettings()
-	local out = { "RUM1", "categories.present=1", "junkRules.present=1", "keepQuantities.present=1", "contextProfiles.present=1", "restockTargets.present=1" }
+	R.CategoryTools:EnsureUIDs(R.db)
+	local out = { "RUM1", "categories.present=1", "junkRules.present=1", "keepQuantities.present=1", "contextProfiles.present=1", "restockTargets.present=1", "categoryPins.present=1" }
 	FlattenInto(out, "", R.defaults, R.settings)
 	local cols = R.settings.columns
 	if cols then
@@ -847,6 +851,7 @@ function R:ExportSettings()
 		end
 	end
 	for i, def in ipairs(R.db.categories) do
+		out[#out + 1] = "cat" .. i .. ".uid=" .. tostring(def.uid)
 		out[#out + 1] = "cat" .. i .. ".name=" .. Esc(def.name or "")
 		out[#out + 1] = "cat" .. i .. ".query=" .. Esc(def.query or "")
 		out[#out + 1] = "cat" .. i .. ".section=" .. Esc(def.section or "Custom")
@@ -858,6 +863,8 @@ function R:ExportSettings()
 			out[#out + 1] = "cat" .. i .. ".items=" .. concat(ids, ",")
 		end
 	end
+	local pinKeys = {}; for key in pairs(R.settings.categoryPins) do pinKeys[#pinKeys + 1] = key end; table.sort(pinKeys)
+	for _, key in ipairs(pinKeys) do out[#out + 1] = "pin." .. Esc(key) .. "=" .. concat(R.settings.categoryPins[key], ",") end
 	for i, q in ipairs(R.db.junkRules) do
 		out[#out + 1] = "rule" .. i .. "=" .. Esc(q)
 	end
@@ -901,6 +908,7 @@ function R:ImportSettings(str)
 	end
 
 	local newSettings = DeepCopy(R.settings)
+	local importedPins = vals["categoryPins.present"] == "1" and {} or nil
 	local catFields, ruleVals = {}, {}
 	local keep = vals["keepQuantities.present"] == "1" and {} or DeepCopy(R.db.keepQuantities)
 	local targets = vals["restockTargets.present"] == "1" and {} or DeepCopy(R.db.restockTargets)
@@ -909,7 +917,18 @@ function R:ImportSettings(str)
 	for path, raw in pairs(vals) do
 		local catIdx, catKey = path:match("^cat(%d+)%.(%a+)$")
 		local ruleIdx = path:match("^rule(%d+)$")
-		if path:match("^restock%.") then
+		if path:match("^pin%.") then
+			importedPins = importedPins or {}
+			local key, list, seen = Unesc(path:sub(5)), {}, {}
+			if not R.CategoryTools:ValidPinKey(key) then return false, "Invalid Pin Category" end
+			if raw ~= "" and (not raw:match("^%d[%d,]*$") or raw:find(",,") or raw:sub(-1) == ",") then return false, "Invalid Pin List" end
+			for value in raw:gmatch("[^,]+") do
+				local id = tonumber(value)
+				if not PositiveInteger(id) or id > 2147483647 or seen[id] or #list >= 100 then return false, "Invalid Pin Item" end
+				list[#list + 1] = id; seen[id] = true
+			end
+			importedPins[key] = list
+		elseif path:match("^restock%.") then
 			local id, quantity = tonumber(path:match("^restock%.(%d+)$")), tonumber(raw)
 			if not FiniteNonnegative(id) or id <= 0 or id > 2147483647 or id ~= floor(id) or not FiniteNonnegative(quantity)
 				or quantity <= 0 or quantity > 1000000 or quantity ~= floor(quantity) then return false, "Invalid Restock Target" end
@@ -927,7 +946,7 @@ function R:ImportSettings(str)
 			end
 		elseif catIdx then
 			catIdx = tonumber(catIdx)
-			if catKey == "name" or catKey == "query" or catKey == "icon" or catKey == "items" or catKey == "section" then
+			if catKey == "name" or catKey == "query" or catKey == "icon" or catKey == "items" or catKey == "section" or catKey == "uid" then
 				catFields[catIdx] = catFields[catIdx] or {}
 				catFields[catIdx][catKey] = Unesc(raw)
 			end
@@ -961,16 +980,24 @@ function R:ImportSettings(str)
 	if keepCount > 500 then return false, "Too Many Keep Quantities" end
 	local targetCount = 0; for _ in pairs(targets) do targetCount = targetCount + 1 end
 	if targetCount > 500 then return false, "Too Many Restock Targets" end
+	if importedPins then
+		local n = 0; for _ in pairs(importedPins) do n = n + 1 end
+		if n > 100 then return false, "Too Many Pin Categories" end
+		newSettings.categoryPins = importedPins
+	end
 	SanitizeSettings(newSettings)
 
 	-- Walk the indices that are present, in order: a gap (a hand-edited string
 	-- missing cat2) must not drop every category after it.
-	local newCats, idxs = {}, {}
+	local newCats, idxs, importedUIDs = {}, {}, {}
 	for i in pairs(catFields) do if i >= 1 and i <= 50 then idxs[#idxs + 1] = i end end
 	table.sort(idxs)
 	for _, i in ipairs(idxs) do
 		local f = catFields[i]
 		if f.name and f.name ~= "" then
+			local uid = f.uid and tonumber(f.uid)
+			if f.uid and (not PositiveInteger(uid) or uid > 2147483646 or importedUIDs[uid]) then return false, "Invalid Or Duplicate Category Identity" end
+			if uid then importedUIDs[uid] = true end
 			local icon = f.icon
 			if icon and tonumber(icon) then icon = tonumber(icon) end
 			local items
@@ -981,11 +1008,30 @@ function R:ImportSettings(str)
 			end
 			local section = (f.section or ""):match("^%s*(.-)%s*$")
 			if section == "" then section = "Custom" end
-			newCats[#newCats + 1] = { name = f.name, query = f.query or "", icon = icon, items = items, section = section:sub(1, 32) }
+			newCats[#newCats + 1] = { uid = uid, name = f.name, query = f.query or "", icon = icon, items = items, section = section:sub(1, 32) }
 		end
 	end
 	local hasCats = false
 	for _ in pairs(catFields) do hasCats = true; break end
+	local identityDB = { categories = newCats, settings = newSettings, profiles = R.db.profiles, categorySequence = R.db.categorySequence }
+	local allocated, allocationError = R.CategoryTools:EnsureUIDs(identityDB)
+	if not allocated then return false, allocationError end
+	for _, def in ipairs(newCats) do
+		if def.uid then
+			local conflict, same = false, false
+			for _, old in ipairs(R.db.categories) do if old.uid == def.uid then same = old.name == def.name and old.query == def.query; if not same then conflict = true end end end
+			if not same and def.uid <= (R.db.categorySequence or 0) then conflict = true end
+			if conflict then
+				local oldKey = "custom:" .. def.uid
+				identityDB.categorySequence = math.max(identityDB.categorySequence or 0, def.uid)
+				if identityDB.categorySequence >= 2147483646 then return false, "Category Identity Capacity Exhausted" end
+				identityDB.categorySequence = identityDB.categorySequence + 1; def.uid = identityDB.categorySequence
+				if importedPins and newSettings.categoryPins[oldKey] then newSettings.categoryPins["custom:" .. def.uid] = newSettings.categoryPins[oldKey]; newSettings.categoryPins[oldKey] = nil end
+			end
+		end
+	end
+	local identityOK, identityError = R.CategoryTools:EnsureUIDs(identityDB)
+	if not identityOK then return false, identityError end
 	local newRules = {}
 	for i = 1, 8 do
 		if ruleVals[i] and ruleVals[i] ~= "" then newRules[#newRules + 1] = ruleVals[i] end
@@ -994,6 +1040,7 @@ function R:ImportSettings(str)
 	wipe(R.settings)
 	for k, v in pairs(newSettings) do R.settings[k] = v end
 	if hasCats or vals["categories.present"] == "1" then R.db.categories = newCats end
+	R.db.categorySequence = identityDB.categorySequence
 	if next(ruleVals) or vals["junkRules.present"] == "1" then R.db.junkRules = newRules end
 	R.db.keepQuantities, R.db.contextProfiles, R.db.restockTargets = keep, contexts, targets
 	if R.Restock then R.Restock.latest = nil end

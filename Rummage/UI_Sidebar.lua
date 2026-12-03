@@ -164,7 +164,7 @@ function UI:UpdateSidebar()
 			b:SetScript("OnClick", function(self, button)
 				if CursorHasItem and CursorHasItem() then return UI:DropOnCategory(self.cat) end
 				if button == "RightButton" then
-					if self.cat.custom then UI:ShowCategoryMenu(self, self.cat) end
+					UI:ShowCategoryMenu(self, self.cat)
 					return
 				end
 				UI:SetCategory(self.cat.id)

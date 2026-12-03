@@ -133,9 +133,12 @@ function Categories:GroupOf(e)
 end
 
 function Categories:AddCustom(name, query, icon, itemID, section)
+	if not R.CategoryTools:EnsureUIDs(R.db) or R.db.categorySequence >= 2147483646 then return nil end
 	section = type(section) == "string" and section:match("^%s*(.-)%s*$") or "Custom"
 	if section == "" then section = "Custom" end
 	table.insert(R.db.categories, { name = name, query = query or "", icon = icon, section = section:sub(1, 32) })
+	R.db.categorySequence = R.db.categorySequence + 1
+	R.db.categories[#R.db.categories].uid = R.db.categorySequence
 	local idx = #R.db.categories
 	if itemID then self:AddItem(idx, itemID) end
 	return idx
@@ -179,6 +182,8 @@ function Categories:ClearItems(idx)
 end
 
 function Categories:RemoveCustom(idx)
+	local key = R.CategoryTools:Key("custom" .. idx)
+	if key then R.settings.categoryPins[key] = nil end
 	table.remove(R.db.categories, idx)
 end
 

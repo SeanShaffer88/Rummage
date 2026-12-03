@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="920" viewBox="0 0 1200 920" role="img" aria-labelledby="title desc">
+ <title id="title">Rummage Kits, Space, Controller and Query Editor proposals</title>
+ <desc id="desc">Four illustrative native-theme panels show kit configuration review, compatible item capacity, controller focus and visual query clauses. These are mockups, not implemented or live-verified screens.</desc>
+ <rect width="1200" height="920" fill="#171b21"/>
+ <g font-family="Segoe UI,sans-serif" fill="#eee9de">
+  <text x="24" y="34" font-size="22" font-weight="600">Rummage · Remaining Roadmap Surfaces</text>
+  <text x="24" y="59" font-size="14" fill="#b7b9bd">Illustrative native UI · Existing theme · Live verification deferred by user</text>
+  <g transform="translate(24 84)">
+   <rect width="564" height="378" rx="5" fill="#252a32" stroke="#b28e4d"/>
+   <text x="18" y="31" font-size="19" fill="#e8bc65">Kits — Review Configuration</text>
+   <text x="18" y="62" font-size="14">Kit: Raid Supplies · Kind: Role</text>
+   <rect x="18" y="82" width="252" height="34" fill="#323842" stroke="#666054"/>
+   <text x="30" y="104" font-size="14">Preserve Existing Overrides</text>
+   <rect x="282" y="82" width="264" height="34" fill="#323842" stroke="#666054"/>
+   <text x="294" y="104" font-size="14">Replace Conflicts: Off</text>
+   <text x="18" y="151" font-size="14" fill="#e8bc65">Item                 Current       Kit       Result</text>
+   <text x="18" y="185" font-size="14">Healing Potion      10 Keep       20        10 Preserved</text>
+   <text x="18" y="218" font-size="14">Food                None          20        20 Added</text>
+   <text x="18" y="257" font-size="13" fill="#b7b9bd">Account-Wide · No Inventory Moves</text>
+   <text x="18" y="281" font-size="13" fill="#b7b9bd">Restock Requires A Separate Preview And Confirmation</text>
+   <rect x="18" y="310" width="154" height="36" fill="#4b4130" stroke="#b28e4d"/>
+   <text x="35" y="333" font-size="14">Preview Merge</text>
+   <rect x="184" y="310" width="154" height="36" fill="#323842" stroke="#666054"/>
+   <text x="219" y="333" font-size="14">Apply Kit</text>
+   <rect x="350" y="310" width="194" height="36" fill="#323842" stroke="#666054"/>
+   <text x="383" y="333" font-size="14">Save Current</text>
+  </g>
+  <g transform="translate(612 84)">
+   <rect width="564" height="378" rx="5" fill="#252a32" stroke="#b28e4d"/>
+   <text x="18" y="31" font-size="19" fill="#e8bc65">Forecast — Compatible Space</text>
+   <text x="18" y="67" font-size="15">Selected Item: Linen Cloth</text>
+   <text x="18" y="108" font-size="15">Compatible Empty Slots                       3</text>
+   <text x="18" y="145" font-size="15">Merge Room In Matching Stacks              12 Units</text>
+   <text x="18" y="182" font-size="15">Wrong Bag Family                             2 Slots</text>
+   <text x="18" y="219" font-size="15">Locked Destinations                         1 Slot</text>
+   <path d="M18 239H546" stroke="#666054"/>
+   <text x="18" y="267" font-size="14">Blocker: No Unlocked Compatible Slot For Remaining Units</text>
+   <text x="18" y="296" font-size="13" fill="#b7b9bd">Per-Item Capacity · Shared Slots Are Not Counted Twice</text>
+   <text x="18" y="326" font-size="13" fill="#b7b9bd">Combined Forecast Remains The Authoritative Plan</text>
+   <text x="18" y="352" font-size="13" fill="#b7b9bd">Unknown Metadata Stays Unknown</text>
+  </g>
+  <g transform="translate(24 486)">
+   <rect width="564" height="378" rx="5" fill="#252a32" stroke="#b28e4d"/>
+   <text x="18" y="31" font-size="19" fill="#e8bc65">Bags — Controller Focus</text>
+   <text x="18" y="64" font-size="14">Active Window: Bags · Focus: Actions</text>
+   <rect x="18" y="87" width="126" height="163" fill="#171b21" stroke="#666054"/>
+   <text x="30" y="114" font-size="14">Categories</text>
+   <text x="30" y="149" font-size="14">Equipment</text>
+   <text x="30" y="184" font-size="14">Consumables</text>
+   <text x="30" y="219" font-size="14">Quest Items</text>
+   <rect x="158" y="87" width="386" height="70" fill="#4b4130" stroke="#e8bc65" stroke-width="3"/>
+   <text x="174" y="116" font-size="15">Open Category Tools</text>
+   <text x="174" y="142" font-size="13" fill="#e8bc65">A: Open · D-Pad: Select Action</text>
+   <text x="174" y="195" font-size="15">Planning</text>
+   <text x="174" y="231" font-size="15">Search</text>
+   <text x="18" y="285" font-size="14">Back: Previous Focus · Region: Items / Categories / Actions</text>
+   <text x="18" y="317" font-size="13" fill="#b7b9bd">Window Cycle Is Explicit · Typing And Combat Release Input</text>
+   <text x="18" y="348" font-size="13" fill="#b7b9bd">No Single-Press Sale Or Transfer Consent Bypass</text>
+  </g>
+  <g transform="translate(612 486)">
+   <rect width="564" height="378" rx="5" fill="#252a32" stroke="#b28e4d"/>
+   <text x="18" y="31" font-size="19" fill="#e8bc65">Category Tools — Visual Query</text>
+   <text x="18" y="66" font-size="14">Combine Clauses: All Must Match</text>
+   <rect x="18" y="83" width="526" height="42" fill="#171b21" stroke="#666054"/>
+   <text x="30" y="110" font-size="15">Name Contains        Healing Potion</text>
+   <rect x="18" y="135" width="526" height="42" fill="#171b21" stroke="#666054"/>
+   <text x="30" y="162" font-size="15">Quality                 At Least Common</text>
+   <text x="18" y="214" font-size="14" fill="#e8bc65">Generated Canonical Query</text>
+   <text x="18" y="244" font-size="15">name:"Healing Potion" q&gt;=1</text>
+   <text x="18" y="277" font-size="13" fill="#b7b9bd">Generate Replaces Draft Only · Preview Before Saving</text>
+   <rect x="18" y="306" width="154" height="36" fill="#4b4130" stroke="#b28e4d"/>
+   <text x="39" y="329" font-size="14">Generate Query</text>
+   <rect x="184" y="306" width="154" height="36" fill="#323842" stroke="#666054"/>
+   <text x="219" y="329" font-size="14">Preview</text>
+   <rect x="350" y="306" width="194" height="36" fill="#323842" stroke="#666054"/>
+   <text x="387" y="329" font-size="14">Text Mode</text>
+  </g>
+  <text x="24" y="900" font-size="13" fill="#b7b9bd">Each surface pages or reflows at large fonts. Existing native host callbacks retain all consent and combat guards.</text>
+ </g>
+</svg>
