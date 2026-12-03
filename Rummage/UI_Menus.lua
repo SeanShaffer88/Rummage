@@ -34,6 +34,7 @@ end
 function UI:ShowHistoryMenu(anchor)
 	local items = { { text = "Recent searches", isTitle = true } }
 	items[#items + 1] = { text = "Item Tools", func = function() R.CategoryUI:Show(UI, UI.category, UI.selected or UI.toolsEntry) end }
+	items[#items + 1] = { text = "Role And Profession Kits", func = function() R.KitsUI:Show() end }
 	local h = R.db.searchHistory or {}
 	if #h == 0 then
 		items[#items + 1] = { text = "(none yet)", disabled = true }

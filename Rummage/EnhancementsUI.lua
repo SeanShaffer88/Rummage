@@ -140,6 +140,9 @@ function Tools:InvalidatePreview()
 	self.page = 1
 	if self.current == "preview" then self:Refresh() end
 end
+R:Listen("QUANTITIES_CHANGED", function()
+ if Tools.frame then Tools.previewError = "Quantities Changed — Preview Again"; Tools:InvalidatePreview() end
+end)
 
 function Tools:RunPreview()
 	self.queryBox:ClearFocus()

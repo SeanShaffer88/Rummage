@@ -27,6 +27,7 @@ Junk.lua
 Buyback.lua
 Mover.lua
 Restock.lua
+Kits.lua
 RuleDiagnostics.lua
 Integrations.lua
 Tooltip.lua
@@ -48,5 +49,6 @@ Options.lua
 EnhancementsUI.lua
 PlanningUI.lua
 CategoryUI.lua
+KitsUI.lua
 Debug.lua
 Init.lua

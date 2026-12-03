@@ -120,6 +120,8 @@ SlashCmdList.RUMMAGE = function(msg)
 		if R.UI:SaveCurrentSearch() then R:Print("Search saved.") end
 	elseif cmd == "plan" then
 		R.Planning:Show(rest ~= "" and rest or "restock")
+	elseif cmd == "kits" then
+		R.KitsUI:Show()
 	elseif cmd == "history" then
 		R.Tools:Show("history")
 	elseif cmd == "tools" then

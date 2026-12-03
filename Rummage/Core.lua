@@ -618,6 +618,7 @@ end
 function R:InitDB()
 	if type(RummageDB) ~= "table" then RummageDB = {} end
 	local db = RummageDB
+	db.kits = R.Kits:Sanitize(db.kits)
 	if type(db.settings) ~= "table" then db.settings = {} end
 	SanitizeSettings(db.settings)
 	if type(db.chars) ~= "table" then db.chars = {} end
@@ -871,6 +872,7 @@ function R:ExportSettings()
 	for id, quantity in pairs(R.db.restockTargets) do out[#out + 1] = "restock." .. id .. "=" .. quantity end
 	for id, quantity in pairs(R.db.keepQuantities) do out[#out + 1] = "keep." .. id .. "=" .. quantity end
 	for key, name in pairs(R.db.contextProfiles) do out[#out + 1] = "context." .. key .. "=" .. Esc(name) end
+	R.Kits:ExportFields(out, Esc)
 	return concat(out, ";")
 end
 
@@ -908,6 +910,8 @@ function R:ImportSettings(str)
 	end
 
 	local newSettings = DeepCopy(R.settings)
+	local importedKits, kitError = R.Kits:ImportFields(vals, Unesc)
+	if not importedKits then return false, kitError end
 	local importedPins = vals["categoryPins.present"] == "1" and {} or nil
 	local catFields, ruleVals = {}, {}
 	local keep = vals["keepQuantities.present"] == "1" and {} or DeepCopy(R.db.keepQuantities)
@@ -1043,6 +1047,7 @@ function R:ImportSettings(str)
 	R.db.categorySequence = identityDB.categorySequence
 	if next(ruleVals) or vals["junkRules.present"] == "1" then R.db.junkRules = newRules end
 	R.db.keepQuantities, R.db.contextProfiles, R.db.restockTargets = keep, contexts, targets
+	R.db.kits = importedKits
 	if R.Restock then R.Restock.latest = nil end
 	R:Fire("RESTOCK_CHANGED")
 	R.db.profileName = nil

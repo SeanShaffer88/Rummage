@@ -53,20 +53,68 @@ local function fits(source, dest)
  if not dest.familyKnown or not source.meta or not source.meta.familyKnown then return false end
  return dest.family == 0 or (source.meta.family ~= 0 and bit.band(source.meta.family, dest.family) ~= 0)
 end
+local function elsewhere(source, dest) return dest.bag ~= source.bag or dest.slot ~= source.slot end
+local function mergeRoom(source, dest)
+ if elsewhere(source, dest) and not dest.locked and dest.link == source.link and integer(dest.count, 1, 1000000) and dest.count < source.meta.stack then return source.meta.stack - dest.count end
+end
+local function emptyFits(source, dest)
+ return elsewhere(source, dest) and not dest.link and not dest.locked and dest.familyKnown and fits(source, dest)
+end
 function P:Destination(source, destinations, onlyEmpty)
  local meta = source.meta
  if not meta or not meta.stackKnown or not meta.familyKnown then return nil, "Item Stack Or Family Unknown" end
  if not onlyEmpty then
   for _, d in ipairs(destinations) do
-   if (d.bag ~= source.bag or d.slot ~= source.slot) and not d.locked and d.link == source.link and d.count < meta.stack then return d, meta.stack - d.count end
+   local room = mergeRoom(source, d); if room then return d, room end
   end
  end
  for _, special in ipairs({ true, false }) do
   for _, d in ipairs(destinations) do
-   if (d.bag ~= source.bag or d.slot ~= source.slot) and not d.link and not d.locked and d.familyKnown and (d.family ~= 0) == special and fits(source, d) then return d, meta.stack end
+   if emptyFits(source, d) and (d.family ~= 0) == special then return d, meta.stack end
   end
  end
  return nil, "No Compatible Unlocked Slot Capacity"
+end
+function P:ExplainCapacity(source, destination)
+ local result = { known = destination.known ~= false, unknownReasons = {}, blockers = {}, compatibleEmptySlots = 0, mergeUnits = 0, emptyUnits = 0, incompatibleEmptySlots = 0, lockedDestinations = 0, fullStacks = 0 }
+ if not integer(source.count, 1, 1000000) then unknown(result, "Source Quantity Unknown") end
+ for _, reason in ipairs(destination.unknownReasons or {}) do unknown(result, reason) end
+ local meta = source.meta
+ if not meta or not meta.stackKnown or not integer(meta.stack, 1, 1000000) or not meta.familyKnown then
+  unknown(result, "Item Stack Or Family Unknown"); result.compatibleEmptySlots, result.mergeUnits, result.emptyUnits = nil, nil, nil
+ else
+  for _, dest in ipairs(destination.slots or {}) do if elsewhere(source, dest) then
+   if dest.locked then result.lockedDestinations = result.lockedDestinations + 1
+   elseif dest.link then
+    if not integer(dest.count, 1, 1000000) then unknown(result, "Destination Quantity Unknown")
+    elseif dest.link == source.link then local room = mergeRoom(source, dest); if room then result.mergeUnits = result.mergeUnits + room else result.fullStacks = result.fullStacks + 1 end end
+   elseif not dest.familyKnown then unknown(result, "Destination Bag Family Unknown")
+   elseif emptyFits(source, dest) then result.compatibleEmptySlots = result.compatibleEmptySlots + 1; result.emptyUnits = result.emptyUnits + meta.stack
+   else result.incompatibleEmptySlots = result.incompatibleEmptySlots + 1 end
+  end end
+ end
+ if source.locked then result.blockers[#result.blockers + 1] = "Source Is Locked" end
+ if result.lockedDestinations > 0 then result.blockers[#result.blockers + 1] = "Locked Destinations: " .. result.lockedDestinations end
+ if result.incompatibleEmptySlots > 0 then result.blockers[#result.blockers + 1] = "Wrong Family: " .. result.incompatibleEmptySlots end
+ if result.fullStacks > 0 then result.blockers[#result.blockers + 1] = "Full Matching Stacks: " .. result.fullStacks end
+ if result.known and (result.emptyUnits or 0) + (result.mergeUnits or 0) == 0 then result.blockers[#result.blockers + 1] = "No Compatible Unlocked Slot Capacity" end
+ if meta and meta.stackKnown and meta.familyKnown and integer(meta.stack, 1, 1000000) and integer(source.count, 1, 1000000) then
+  local dest, capacity = self:Destination(source, destination.slots or {})
+  if dest and not R.API.SplitContainerItem and capacity < source.count then result.blockers[#result.blockers + 1] = "Exact Split Unsupported" end
+ end
+ if not result.known then
+  result.knownLowerBounds = { compatibleEmptySlots = result.compatibleEmptySlots, mergeUnits = result.mergeUnits, emptyUnits = result.emptyUnits }
+  result.compatibleEmptySlots, result.mergeUnits, result.emptyUnits = nil, nil, nil
+ end
+ local function value(key)
+  local n = result[key]
+  if n == nil then local lower = result.knownLowerBounds and result.knownLowerBounds[key]; return lower and ("Unknown (At Least " .. lower .. ")") or "Unknown" end
+  return tostring(n)
+ end
+ result.detail = "Independent Capacity: Compatible Empty Slots " .. value("compatibleEmptySlots") .. " | Merge Units " .. value("mergeUnits") .. " | Empty-Slot Units " .. value("emptyUnits")
+ if not result.known then result.detail = result.detail .. " | Unknown: " .. table.concat(result.unknownReasons, "; ") end
+ if #result.blockers > 0 then result.detail = result.detail .. " | " .. table.concat(result.blockers, "; ") end
+ return result
 end
 function P:Allocate(sourceSnapshot, destinationSnapshot, wanted)
  local result = { known = sourceSnapshot.known and destinationSnapshot.known, unknownReasons = {}, moves = {}, rows = {},
@@ -152,5 +200,10 @@ function P:Forecast(kind, query)
   R.Items:Prepare(e, R.Data.me, true, true)
   if query == "" or R.Search:Matches(query, e) then selected.slots[#selected.slots + 1] = source; wanted[source.id] = (wanted[source.id] or 0) + source.count end
  end end
- return self:Allocate(selected, destinations, wanted)
+ local result = self:Allocate(selected, destinations, wanted)
+ for _, source in ipairs(selected.slots) do
+  local capacity = self:ExplainCapacity(source, destinations)
+  result.rows[#result.rows + 1] = { label = source.link .. " — Capacity Details", detail = capacity.detail, capacity = capacity }
+ end
+ return result
 end

@@ -15,6 +15,86 @@ local function boot(setup)
   return env, ns.R
 end
 
+test("kits save named role and profession snapshots and apply only reviewed atomic configuration merges", function()
+ local env, R = boot(); local K = R.Kits
+ local nativeCalls = 0
+ R.API.PickupContainerItem = function() nativeCalls = nativeCalls + 1 end; R.API.UseContainerItem = function() nativeCalls = nativeCalls + 1 end
+ assert(K:Save("Tank", "Role", { [700] = 3 }, { [700] = 5, [701] = 10 }))
+ assert(K:Save("Alchemy", "Profession", { [702] = 10 }, { [702] = 20 }))
+ assert(not K:Save("Tank", "Role", {}, {})); assert(not K:Save("Tank", "Role", {}, {}, "yes")); assert(not K:Preview("Tank", 1))
+ R.db.keepQuantities = { [700] = 8, [799] = 2 }; R.db.restockTargets = { [700] = 4, [799] = 7 }
+ local preview = assert(K:Preview("Tank")); assert(preview.keep[700] == 8 and preview.targets[700] == 4 and preview.targets[701] == 10 and preview.keep[799] == 2)
+ assert(preview.rows[1].detail:find("Keep Exceeds Restock Target", 1, true))
+ local oldRestock = R.Restock:Preview(); R.Tools:Show("preview"); R.Tools.queryBox:SetText("copper"); R.Tools:RunPreview(); local oldRule = R.Tools.preview
+ assert(K:Apply(preview.token)); assert(R.Restock.latest == nil and not R.Tools.preview and not R.Junk:EnableRule(oldRule))
+ assert(not R.Restock:Execute(oldRestock)); assert(not K:Apply(preview.token))
+ preview = assert(K:Preview("Tank", true)); assert(K:Apply(preview.token)); assert(R.db.keepQuantities[700] == 3 and R.db.restockTargets[700] == 5 and R.db.keepQuantities[799] == 2 and R.db.restockTargets[799] == 7)
+ for _, mode in ipairs({ "keep", "target", "kit", "public", "token", "busy" }) do
+  local p = assert(K:Preview("Alchemy")); local beforeKeep, beforeTargets = R.DeepCopy(R.db.keepQuantities), R.DeepCopy(R.db.restockTargets)
+  if mode == "keep" then R.db.keepQuantities[800] = 1
+  elseif mode == "target" then R.db.restockTargets[800] = 1
+  elseif mode == "kit" then R.db.kits.Alchemy.description = "Changed"
+  elseif mode == "public" then p.keep[702] = 999
+  elseif mode == "token" then p.token.extra = true
+  elseif mode == "busy" then R.Mover:Show() end
+  assert(not K:Apply(p.token), "accepted stale kit " .. mode); assert(not R.db.keepQuantities[702] and not R.db.restockTargets[702])
+  R.db.keepQuantities, R.db.restockTargets = beforeKeep, beforeTargets; R.Mover:Hide()
+ end
+ assert(K:Delete("Tank")); assert(R.db.keepQuantities[700] == 3 and R.db.restockTargets[700] == 5)
+ assert(nativeCalls == 0, "kits never request inventory actions")
+end)
+
+test("kits enforce bounded maps and round-trip literal names empty markers and legacy settings atomically", function()
+ local env, R = boot(); local K = R.Kits
+ assert(not K:Save("Bad", "Role", { [700] = math.huge }, {})); assert(not K:Save("Bad", "Other", {}, {}))
+ local map = {}; for id = 1, 501 do map[id] = 1 end; assert(not K:Save("Bad", "Role", map, {}))
+ assert(K:Save("Alchemy;=%", "Profession", { [700] = 10 }, { [701] = 20 }))
+ local exported = R:ExportSettings(); R.db.kits = {}; assert(R:ImportSettings(exported)); assert(R.db.kits["Alchemy;=%"].keep[700] == 10)
+ local before = R:ExportSettings(); assert(not R:ImportSettings("RUM1;scale=1.8;kits.present=1;kit1.name=Bad;kit1.kind=Role;kit1.keep=1:2,1:3")); assert(R:ExportSettings() == before)
+ assert(R:ImportSettings("RUM1;scale=1")); assert(R.db.kits["Alchemy;=%"])
+ assert(R:ImportSettings("RUM1;kits.present=1")); assert(next(R.db.kits) == nil)
+ for i = 1, 32 do assert(K:Save("Kit " .. i, "Custom", {}, {})) end
+ assert(not K:Save("Too Many", "Custom", {}, {})); assert(K:Save("Kit 1", "Custom", {}, {}, true))
+ R:SaveProfile("Settings Only"); K:Delete("Kit 1"); assert(R:ApplyProfile("Settings Only") and not R.db.kits["Kit 1"])
+end)
+
+test("native kit chooser editing merge and confirmations preserve quantities until explicit apply", function()
+ local env, R = boot(); R.Junk:SetKeep(700, 2); R.Restock:SetTarget(700, 5); R.KitsUI:Show()
+ local U = R.KitsUI; U.name:SetText("Tank"); U.kind = "Role"; U.save.scripts.OnClick(U.save); assert(R.db.kits.Tank.keep[700] == 2)
+ U.itemID:SetText("701"); U.keep:SetText("3"); U.target:SetText("6"); U.edit.scripts.OnClick(U.edit); assert(R.db.kits.Tank.targets[701] == 6 and not R.db.restockTargets[701])
+ local menu; R.Widgets.Menu = function(_, _, items) menu = items end; U.choose.scripts.OnClick(U.choose); menu[1].func(); assert(U.selected == "Tank")
+ U.previewButton.scripts.OnClick(U.previewButton); assert(U.preview and not R.db.restockTargets[701]); U.apply.scripts.OnClick(U.apply)
+ assert(not R.db.restockTargets[701]); local token = U.preview.token; env.StaticPopupDialogs.RUMMAGE_APPLY_KIT.OnAccept(nil, token); assert(R.db.restockTargets[701] == 6)
+ for _, font in ipairs({ 6, 12, 24 }) do R.settings.fontSize = font; R.Widgets:UpdateFonts(); env.UIParent:SetSize(640, 480); U:Refresh(); assert(U.frame:GetWidth() <= 624 and U.frame:GetHeight() <= 464 and U.pageSize >= 1); local _, _, _, _, y = U.rows[1]:GetPoint(); assert(-y + U.rows[1]:GetHeight() <= U.frame:GetHeight() - U.next:GetHeight() - 8) end
+ U.delete.scripts.OnClick(U.delete); assert(R.db.kits.Tank); local identity = R.db.kits.Tank; env.StaticPopupDialogs.RUMMAGE_DELETE_KIT.OnAccept(nil, { name = "Tank", identity = identity }); assert(not R.db.kits.Tank and R.db.restockTargets[701] == 6)
+ assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("capacity explanations share destination rules preserve snapshots and distinguish exact links unknown locks and families", function()
+ local env, R = boot(); local P = R.InventoryPlan
+ local source = { bag = 0, slot = 1, id = 700, link = "item:700:variantA", count = 20, meta = { stack = 20, stackKnown = true, family = 32, familyKnown = true } }
+ local destinations = { known = true, unknownReasons = {}, slots = {
+  { bag = 0, slot = 1, family = 0, familyKnown = true },
+  { bag = 1, slot = 1, family = 32, familyKnown = true }, { bag = 1, slot = 2, family = 0, familyKnown = true },
+  { bag = 1, slot = 3, family = 1, familyKnown = true }, { bag = 1, slot = 4, family = 32, familyKnown = true, locked = true },
+  { bag = 1, slot = 5, family = 32, familyKnown = true, link = source.link, count = 12 },
+  { bag = 1, slot = 6, family = 32, familyKnown = true, link = "item:700:variantB", count = 1 },
+  { bag = 1, slot = 7, family = 32, familyKnown = true, link = source.link, count = 20 },
+ } }
+ local before = R.DeepCopy(destinations); local result = P:ExplainCapacity(source, destinations)
+ assert(result.known and result.compatibleEmptySlots == 2 and result.emptyUnits == 40 and result.mergeUnits == 8 and result.incompatibleEmptySlots == 1 and result.lockedDestinations == 1 and result.fullStacks == 1)
+ local d, room = P:Destination(source, destinations.slots); assert(d.slot == 5 and room == 8)
+ assert(destinations.slots[6].count == before.slots[6].count and destinations.slots[1].link == nil, "explanation does not mutate snapshots")
+ source.meta.stackKnown = false; result = P:ExplainCapacity(source, destinations); assert(not result.known and result.mergeUnits == nil and result.emptyUnits == nil)
+ source.meta.stackKnown = true; source.locked = true; destinations.known = false; destinations.unknownReasons = { "Visit A Banker" }
+ result = P:ExplainCapacity(source, destinations); assert(not result.known and result.detail:find("Visit A Banker", 1, true) and result.detail:find("Source Is Locked", 1, true))
+ source.locked = false; source.meta.family = 1; result = P:ExplainCapacity(source, { known = true, slots = { destinations.slots[2] } }); assert(result.compatibleEmptySlots == 0 and result.incompatibleEmptySlots == 1)
+ R.API.SplitContainerItem = false
+ local partial = { known = true, slots = { { bag = 1, slot = 10, link = source.link, count = 8 }, { bag = 1, slot = 11, link = source.link, count = 8 } } }
+ result = P:ExplainCapacity(source, partial); assert(result.mergeUnits == 24 and result.detail:find("Exact Split Unsupported", 1, true), "first canonical placement needs split despite total room")
+ source.count = nil; result = P:ExplainCapacity(source, partial); assert(not result.known and result.detail:find("Source Quantity Unknown", 1, true))
+end)
+
 test("category explanations preserve canonical manual empty builtin and plugin semantics without caller mutation", function()
  local env, R = boot(); local C = R.CategoryTools
  local e = { id = 700, link = "item:700", name = "Copper", lname = "copper", count = 1, info = { class = 7, ltype = "trade goods", lsub = "metal", lslot = "" } }
