@@ -8,6 +8,16 @@ Rummage puts every item you own into one sortable table: full item names, item l
 
 **Docs:** [Features](FEATURES.md) · [Description](DESCRIPTION.md) · [Changelog](CHANGELOG.md) · [Screenshots](../README.md#screenshots)
 
+## New In 1.15.0
+
+Explain category membership, preview query edits and set per-category pin order from **Category Tools**. Right-click a category or use **Item Tools** in the search-history dropdown; the latter opens the selected or last hovered item in either view. The Query Builder preserves existing text until you explicitly Generate a draft.
+
+Use `/rum kits` for named Role, Profession and Custom Keep/Restock configurations. Preview a merge, review preserved overrides or opt into replacing conflicts, then confirm. A kit changes configuration only; visit a banker and preview Restock separately to request withdrawals. Forecast adds item-specific compatible-slot and merge-room details, with Unknown totals labelled.
+
+With a controller enabled, **Focus: Items** cycles Items, Categories and Actions; right-click that control to cycle windows. Optional PADSTART/PADBACK mappings offer the same switches. D-pad selects, A activates, and B backs out. Foreground tool windows accept B to close while other buttons pass through. Typing, combat and native confirmations suspend bag actions. Real controller propagation and taint remain untested.
+
+[Full usage guide](https://github.com/SeanShaffer88/Rummage/blob/main/docs/ROADMAP-USER-GUIDE.md) · [Offline verification](https://github.com/SeanShaffer88/Rummage/blob/main/docs/ROADMAP-VERIFICATION.md). Live verification was deferred.
+
 ## Features
 
 **Window**

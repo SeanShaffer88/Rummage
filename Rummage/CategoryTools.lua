@@ -192,3 +192,4 @@ function C:ApplyPreview(token, draft)
  end
  consent.def.query = consent.query; R.Search:ClearCache(); changed(); return true
 end
+function C:DiscardPreview(token) tokens[token] = nil end

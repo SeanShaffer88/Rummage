@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.15.0 — 2026-12-03
+
+**Added**
+- **Category Tools** explains actual category membership, manual assignments and pin rank. Open it from a category's context menu or choose **Item Tools** in the search-history dropdown. Preview Added, Removed and Unchanged items before saving a custom query.
+- **Per-Category Pins** put chosen item IDs first without moving inventory or bypassing filters. Ordered pins follow stable custom category identities, survive reload and belong to settings profiles. Missing items keep their place for their return.
+- **Role And Profession Kits** (`/rum kits`) save named account-wide Keep and Restock configurations. Edit kit entries, preview a merge that preserves existing overrides, optionally replace conflicts and confirm before applying. Applying a kit never withdraws or sells items; Restock needs its own fresh preview.
+- **Capacity Details** in Forecast explain compatible empty slots, full-link merge room, specialty-bag conflicts, locks and unsupported splits. Each item's capacity is independent; the combined allocation remains the executable forecast. Unknown totals are labelled.
+- **Controller Focus** adds Items, Categories and Actions regions, a native focus/window control and a visible focus border. Actions open existing tools, Planning, Search, View Mode or Close. Tool windows suspend bag actions and accept Back when typing or a native confirmation is not active. Optional PADSTART/PADBACK mappings supplement native controls.
+- **Query Builder** inside Category Tools creates up to eight AND clauses for name, quality, type, item level and equipment set. New Clause, Add/Update and Remove edit the visual draft. Generate explicitly replaces the text draft; Preview and Save stay separate. Existing complex text is preserved until Generate.
+
+**Safety And Verification**
+- Category and kit previews use private copied consent and reject stale definitions, inventory, drafts, quantities or mutated review data. Profile and settings imports preserve stable category identities and validate new dynamic lists before committing.
+- Keyboard and controller item use rechecks the live full link, physical stack count and lock state. Cached/all-character controller views do not use, favorite or mark items as junk. Typing and foreground tools keep bag shortcuts inactive.
+- 167 offline Lua 5.1 cases cover the integrated addon, with regression mutations proving consent and input guards. Publication helper and metadata checks remain separate. Live verification was explicitly deferred; real-client taint, timing, controller propagation and performance are unperformed.
+
 ## 1.14.1 — 2026-12-03
 
 **Fixed**

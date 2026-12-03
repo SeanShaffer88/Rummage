@@ -166,6 +166,10 @@ function UI:UpdatePadFocus()
  if not self.padBorder then self.padBorder = CreateFrame("Frame", nil, self.frame, R.API.Backdrop); self.padBorder:EnableMouse(false); R.Widgets:Backdrop(self.padBorder, "flat", { 0, 0, 0, 0 }, { 1, 0.75, 0.15, 1 }) end
  self.padBorder:SetShown(R.gamepadUI == self and shown(self.frame) and R.settings.gamepadNav and GamePadOn() and not R:GamepadForeground() and not R:GamepadPopup())
  self.padBorder:ClearAllPoints(); self.padBorder:SetAllPoints(target); self.padBorder:SetFrameLevel(target:GetFrameLevel() + 15)
+ if region ~= "Items" and R.gamepadUI == self and shown(self.frame) and GamePadOn() and not R:GamepadForeground() and not R:GamepadPopup() and not R:GamepadTyping() then
+  GameTooltip:SetOwner(target, "ANCHOR_TOP"); GameTooltip:SetText(region .. ": " .. label)
+  GameTooltip:AddLine("D-pad: Select | A: Activate | B: Back", 1, 1, 1); GameTooltip:Show()
+ end
 end
 
 -- Next/previous sidebar category, wrapping at the ends.
@@ -271,7 +275,7 @@ function UI:HandlePadButton(button)
 		s.keyboardNav, self.padInput = kb, nil
 		handled = ok and res or false
 	end
-	if handled then self:UpdatePadFocus(); if self.selected then self:ShowSelectionTooltip() end end
+	if handled then self:UpdatePadFocus(); if self.selected and (self.padRegion or "Items") == "Items" then self:ShowSelectionTooltip() end end
 	return handled
 end
 

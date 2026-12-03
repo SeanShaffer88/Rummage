@@ -19,6 +19,9 @@ characters, and sell unwanted items with one click.
 - Spot new finds and gear that may be better.
 - Call a random pet or favorite mount.
 - Use a controller: move through items, use them and mark them with the gamepad.
+- Explain category matches, preview query changes and set a separate pin order for each category.
+- Save named role/profession kits, review configuration merges and inspect compatible storage capacity.
+- Build queries with visual clauses; use explicit controller regions and safe tool-window ownership.
 
 ## Screenshots
 

@@ -15,6 +15,54 @@ local function boot(setup)
   return env, ns.R
 end
 
+test("visual query serializer uses canonical AND fields and preserves literal operators without injection", function()
+ local env, R = boot()
+ local clauses = { { field = "name", value = "Linen Cloth" }, { field = "quality", operator = ">=", value = 2 }, { field = "type", value = "Trade Goods" }, { field = "ilvl", operator = ">", value = 40 }, { field = "set", value = "Tank" } }
+ local query = assert(R.Search:BuildQuery(clauses)); assert(query == 'name:"Linen Cloth" q>=2 type:"Trade Goods" ilvl>40 set:"Tank"')
+ R.Items.SetNames = function() return "tank" end
+ local e = { id = 700, count = 1, lname = "linen cloth", quality = 3, info = { ilvl = 45, ltype = "trade goods", lsub = "cloth", lslot = "" } }
+ assert(R.Search:Matches(query, e)); e.quality = 1; assert(not R.Search:Matches(query, e)); e.quality = 3
+ local literal = '| ! (#junk) & q>=2'
+ query = assert(R.Search:BuildQuery({ { field = "name", value = literal } })); e.lname = literal
+ assert(R.Search:Matches(query, e)); e.lname = "anything"; assert(not R.Search:Matches(query, e), "literal syntax never becomes OR NOT or keyword")
+ assert(not R.Search:Matches(assert(R.Search:BuildQuery({ { field = "ilvl", operator = ">=", value = 1 } })), { id = 1, lname = "unknown" }))
+ local bad = {
+  {}, { [1] = { field = "name", value = "x" }, [3] = { field = "name", value = "y" } },
+  { { field = "name", value = 'bad"quote' } }, { { field = "name", value = "" } }, { { field = "name", operator = "!", value = "x" } },
+  { { field = "quality", operator = "=", value = 8 } }, { { field = "quality", operator = ">", value = 2 } },
+  { { field = "ilvl", operator = "=", value = math.huge } }, { { field = "ilvl", operator = "=", value = 1.5 } },
+  { { field = "unknown", value = "x" } }, { { field = "name", value = "x", extra = true } },
+ }
+ for _, value in ipairs(bad) do assert(not R.Search:BuildQuery(value), "invalid clause accepted") end
+ local long = {}; for i = 1, 8 do long[i] = { field = "name", value = string.rep("x", 128) } end; assert(not R.Search:BuildQuery(long))
+ long[9] = { field = "name", value = "x" }; assert(not R.Search:BuildQuery(long))
+end)
+
+test("native visual query controls preserve arbitrary text until Generate then require fresh canonical preview", function()
+ local env, R = boot(); R.Categories:AddCustom("Visual", '("Copper" | #trade) !#junk')
+ env.__addItem(0, 1, 700, 1, { name = "Copper", quality = 2 }); R.Data:ScanInventory(); R.UI:Open(); env.__settle(2)
+ R.CategoryUI:Show(R.UI, "custom1"); local U, original = R.CategoryUI, R.db.categories[1].query
+ U.builder.scripts.OnClick(U.builder); assert(U.query:GetText() == original, "entering visual mode never guesses or replaces clauses")
+ U.builderValue:SetText("Copper"); U.clauseSave.scripts.OnClick(U.clauseSave); assert(#U.builderClauses == 1 and U.query:GetText() == original)
+ local menu; R.Widgets.Menu = function(_, _, items) menu = items end; U.fieldButton.scripts.OnClick(U.fieldButton); menu[2].func()
+ U.pin.scripts.OnClick(U.pin); U.fieldButton.scripts.OnClick(U.fieldButton); menu[2].func()
+ U.builderValue:SetText("2"); U.operatorButton.scripts.OnClick(U.operatorButton); menu[2].func(); U.clauseSave.scripts.OnClick(U.clauseSave)
+ assert(#U.builderClauses == 2)
+ U:RunPreview(); local old = U.preview.token; U.mode = "builder"; U.generate.scripts.OnClick(U.generate)
+ assert(U.query:GetText() == 'name:"Copper" q>=2' and not U.preview and R.db.categories[1].query == original, U.query:GetText() .. " | " .. tostring(U.message) .. " | preview " .. tostring(U.preview ~= nil))
+ assert(not R.CategoryTools:ApplyPreview(old, U.query:GetText()), "generation invalidates old draft consent")
+ U:RunPreview(); old = U.preview.token; U.mode = "builder"; U.builderValue:SetText("3"); U.builderValue.scripts.OnTextChanged(U.builderValue)
+ assert(not U.preview and not R.CategoryTools:ApplyPreview(old), "visual value edit revokes private consent without changing text draft")
+ assert(U.query:GetText() == 'name:"Copper" q>=2')
+ for _, font in ipairs({ 6, 12, 24 }) do R.settings.fontSize = font; R.Widgets:UpdateFonts(); env.UIParent:SetSize(640, 480); U:Refresh()
+  assert(U.frame:GetWidth() <= 624 and U.frame:GetHeight() <= 464 and U.pageSize >= 1)
+  local _, _, _, _, y = U.rows[1]:GetPoint(); local _, _, _, _, footerY = U.previous:GetPoint(); assert(-y + U.rows[1]:GetHeight() <= -footerY, "builder row never covers primary footer")
+ end
+ U.rows[1].scripts.OnClick(U.rows[1]); assert(U.builderSelection == 1); U.clauseRemove.scripts.OnClick(U.clauseRemove); assert(#U.builderClauses == 1)
+ U:RunPreview(); assert(U.preview); U.save.scripts.OnClick(U.save); assert(R.db.categories[1].query == 'name:"Copper" q>=2')
+ assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
 local function padBoot()
  return boot(function(e) e.__pad = true; e.C_GamePad = { IsEnabled = function() return e.__pad end }; e.GetCurrentKeyBoardFocus = function() return e.__focus end end)
 end
@@ -26,6 +74,8 @@ test("controller has one visible window owner and explicit native region categor
  R.UI.btnPadFocus.scripts.OnClick(R.UI.btnPadFocus, "LeftButton"); assert(R.UI.padRegion == "Categories")
  assert(R.UI:HandlePadButton("PADDDOWN")); local chosen = R.UI:PadCategories()[R.UI.padIndex]; assert(R.UI:HandlePadButton("PAD1") and R.UI.category == chosen.id)
  assert(R.UI.btnPadFocus.text:GetText():find(chosen.name, 1, true), "visible active category label")
+ R.settings.fontSize = 24; env.UIParent:SetSize(640, 480); R.UI:UpdatePadFocus()
+ assert(env.GameTooltip:IsShown() and env.GameTooltip:GetText():find(chosen.name, 1, true), "controller exposes full category context automatically without mouse hover")
  R.UI.btnPadFocus.scripts.OnClick(R.UI.btnPadFocus, "LeftButton"); assert(R.UI.padRegion == "Actions")
  assert(R.UI:HandlePadButton("PAD1") and R.CategoryUI.frame:IsShown(), "first safe action opens Category Tools")
  R.CategoryUI.frame.scripts.OnGamePadButtonDown(R.CategoryUI.frame, "PAD2"); assert(not R.CategoryUI.frame:IsShown() and R.UI.frame.gamepad)
