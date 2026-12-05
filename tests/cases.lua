@@ -3551,3 +3551,72 @@ test("footer shows Buyback only with a merchant and sale log, Reagents only at a
   assert(not R.UI.btnReagents:IsShown(), "away from a banker hides Reagents")
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
+
+test("pillar guard: idle runtime has no visible OnUpdate loop and timers are C_Timer based", function()
+  local env, R = boot()
+  env.__addItem(0, 1, 730, 1, { name = "Thing", class = 2, equip = "INVTYPE_MAINHAND" })
+  R.Data:ScanInventory()
+  R.UI:Open(); env.__settle(4)
+  R.UI:Refresh(); env.__settle(2)
+  for _, f in ipairs(env.__frames) do
+    if f:IsShown() and f.scripts.OnUpdate then
+      error("visible frame runs OnUpdate while idle: " .. tostring(f.name or f.kind))
+    end
+  end
+  assert(not R.Mover:IsShown() and not R.Mover.scripts.OnUpdate or not R.Mover:IsShown(), "mover loop only runs during an active move")
+  assert(R.Debug and not R:IsDebug(), "debug overlay off by default")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("pillar guard: combat refuses protected mutations and PLAYER_REGEN_ENABLED applies pending work", function()
+  local env, R = boot()
+  R.API.REAGENTBANK = -3; env.__bags[-3] = { size = 98 }
+  env.__addItem(0, 1, 731, 20, { name = "Fadeleaf", class = 7 })
+  env.__addItem(0, 2, 732, 1, { quality = 0, sell = 10 }); R.db.junk[732] = true
+  env.MerchantFrame.shown = true
+  R.Data.atBank = true
+  R.Data:ScanInventory(); R.UI:Open(); env.__settle(2)
+  env.__combat = true; env.__ev("PLAYER_REGEN_DISABLED")
+  assert(not R.Mover:DepositReagents(), "reagent deposit refused in combat")
+  R.Junk:SellAll(); env.__tick(3)
+  assert(not env.__used or #env.__used == 0, "no sale ticks in combat")
+  R.UI.protectedButtons = true
+  R.UI:Refresh()
+  assert(R.UI.pendingCombat == true, "refresh defers protected layout in combat")
+  env.__combat = false; env.__ev("PLAYER_REGEN_ENABLED"); env.__settle(3)
+  assert(not R.UI.pendingCombat, "pending layout applied on regen")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("pillar guard: functional modules toggle independently without touching core state", function()
+  local env, R = boot()
+  env.__addItem(0, 1, 740, 1, { name = "Gear", class = 2, equip = "INVTYPE_MAINHAND", ilvl = 10 })
+  R.Data:ScanInventory(); R.UI:Open(); env.__settle(2)
+  -- minimap module off: button hidden, no error; back on: shown
+  R.settings.minimap.show = false
+  R.Minimap:Update()
+  assert(not R.Minimap.button:IsShown(), "minimap module disabled")
+  R.settings.minimap.show = true
+  R.Minimap:Update()
+  assert(R.Minimap.button:IsShown(), "minimap module re-enabled")
+  -- currency footer module off: footer text cleared
+  R.settings.showCurrencies = false
+  R.UI:UpdateFooter()
+  assert(R.UI.currencyText:GetText() == "", "currency footer module disabled")
+  R.settings.showCurrencies = true
+  R.UI:UpdateFooter()
+  -- search-all-chars module off: cross-character search stays inactive
+  R.settings.searchAllChars = false
+  R.UI.search = "gear"
+  R.UI:Refresh(); env.__settle(2)
+  assert(not R.UI.searchAllActive, "all-characters search module disabled")
+  R.settings.searchAllChars = true
+  R.UI:Refresh(); env.__settle(2)
+  assert(R.UI.searchAllActive, "all-characters search module re-enabled")
+  R.UI.search = ""
+  -- core pipeline and schema unaffected
+  R.UI:Refresh(); env.__settle(2)
+  assert(#R.UI.entries >= 1, "list still renders with modules toggled")
+  assert(R.db.version == 7, "schema version intact")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)

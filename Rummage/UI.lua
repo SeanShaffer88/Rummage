@@ -32,6 +32,7 @@ R.UIParts[#R.UIParts + 1] = function(UI)
 -- Scratch tables reused by every Refresh (wiped, never reallocated).
 local scratchSearched, scratchInCat, scratchFinal = {}, {}, {}
 local scratchSubs, scratchSubList = {}, {}
+local scratchSelection = {}
 local catCounts = {}
 
 local W -- Widgets, set in Create
@@ -956,7 +957,12 @@ function UI:Refresh()
 	local isMe = char == R.Data.me
 	local isLive = self:Interactive()
 	local Items = R.Items
-	local oldSelection = self.selected and { id = self.selected.id, link = self.selected.link, bag = self.selected.bag, slot = self.selected.slot, owner = self.selected.owner }
+	local oldSelection
+	if self.selected then
+		oldSelection = scratchSelection
+		oldSelection.id, oldSelection.link, oldSelection.bag = self.selected.id, self.selected.link, self.selected.bag
+		oldSelection.slot, oldSelection.owner = self.selected.slot, self.selected.owner
+	end
 
 	-- Pipeline: build (pooled entries) -> prepare -> search -> category -> chips -> sort.
 	-- All intermediate arrays are module-level scratch tables; nothing is allocated per item.

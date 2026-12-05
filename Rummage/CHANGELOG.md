@@ -13,10 +13,20 @@
   everything in the log. Visibility and routing match the existing `/rum buyback [n|all]` safety
   checks (combat, cursor, merchant session, funds).
 
+**Engineering pillars (locked in by tests)**
+- Zero-GC/event-driven: no visible frame runs `OnUpdate` while idle (guard test); the per-refresh
+  selection snapshot in `UI:Refresh` now reuses a scratch table instead of allocating.
+- 16001 API & taint: combat refuses protected mutations and pending layout applies on
+  `PLAYER_REGEN_ENABLED` (guard test); all container/item access stays behind the `C_*`-first
+  Compat layer with async item-load events.
+- Modular coexistence: minimap, currency footer and all-characters search toggle independently
+  without touching core state (guard test); see `docs/ENGINEERING-PILLARS.md`.
+- State: versioned `RummageDB` (schema v7) sanitizing migration covered by existing tests.
+
 **Verification**
-- 170 offline Lua 5.1 cases pass, including reagent classification, deposit guards and footer
-  button visibility/routing. Live-client behaviour (real `DepositReagentBank`, bank session
-  events) remains to be checked in game.
+- 173 offline Lua 5.1 cases pass, including reagent classification, deposit guards, footer
+  button visibility/routing and the three new pillar-guard tests. Live-client behaviour (real
+  `DepositReagentBank`, bank session events) remains to be checked in game.
 
 ## 1.15.0 — 2026-12-03
 
