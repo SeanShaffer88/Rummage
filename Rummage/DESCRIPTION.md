@@ -1,74 +1,53 @@
-# Rummage
+# Rummage — List-view Bags & Bank
 
-**List-view bag & bank replacement for WoW Forever — by Malikor.**
+**Everything you own, in one sortable table.** List-view bag & bank
+replacement for WoW Forever — by Malikor.
 
-Store-listing copy updated 2026-12-03 for Rummage 1.15.0.
+Your bags are a database. Why read them as a grid of icons? Rummage puts
+every item you own — bags, bank, guild bank, alts — into a single sortable
+table with full names, item level, vendor and auction value, and when you
+found it. Bagnon, BetterBags and AdiBags show icons; Rummage shows your
+inventory.
 
----
+## What makes it different
 
-Your bags are a database. Why are you reading them as a grid of
-icons? Rummage puts every item you own into one sortable table:
-full item names, item level, required level, type, vendor value,
-auction prices, Pawn upgrades and more. Filter by category in one
-click, search with a real query language, browse any character's
-bags and bank from anywhere, and sell junk in one click.
+- **One list, not a grid.** Sort and filter everything by clicking column
+  headers. Only Sorted also has a list view — Rummage's search language and
+  junk tools go further.
+- **Find anything instantly.** Search with a real query language:
+  `ilvl>20`, `q>=uncommon`, `ah>50s`, `#fav`, AND / OR / NOT. Build custom
+  categories from searches or by dropping items onto them; pin what matters
+  first within each category.
+- **Every character, one search.** Bags, bank, mail and gold of all your
+  alts, cached and searchable from anywhere. Tooltips show how many of an
+  item each character holds.
+- **Junk sells itself — safely.** Greys plus up to 8 of your own rules,
+  one click to sell, with confirmations, a sale log and one-click buyback.
+  Favorites are never sold.
 
-## Why you'll like it
+## Also included
 
-- **Understand and arrange categories.** Explain actual membership, preview query edits and pin items in a separate order per category. A visual Query Builder writes the same search language, preserving existing text until you Generate.
-- **Reuse preparation lists.** Named Role and Profession kits review Keep/Restock configuration changes before applying. Separate Restock confirmation controls withdrawals. Forecast explains compatible slots, merge room and Unknown capacity.
-- **Browse with clear controller focus.** Switch Items, Categories, Actions and visible windows. Typing, combat, foreground tools and native confirmations guard bag actions. These additions have offline verification; current real-client controller and taint checks remain unperformed.
+- Grid view as an alternative, category sections, saved searches, and full
+  controller (gamepad) navigation.
+- Upgrade popups that offer one-click Equip when you loot something better
+  (Pawn-powered when installed).
+- Named role/profession kits, restock targets and bank forecasts.
+- Profiles and one-string export/import of your whole setup.
+- Optional integrations: Auctionator, TradeSkillMaster, Pawn, Can I Mog It?,
+  Scrap, Syndicator. Themes for ElvUI, Tukui, NDui, GW2_UI and EllesmereUI.
 
-- **Find anything instantly.** A category sidebar with live
-  counts, custom categories built from searches or item drops,
-  named sections, and one-to-three configurable category columns.
-  Place the rail on the left, right or outer edge automatically. A query
-  language that understands `ilvl>20`, `q>=uncommon`, `ah>50s`,
-  `#fav`, AND / OR / NOT — plus your last 10 searches, one click
-  away.
-- **Every character, one search.** Rummage caches bags, bank,
-  equipped items, mailbox and gold for all your characters. Hit
-  **All** and search across all of them, with an Owner column
-  showing whose item it is. Tooltips show counts on every
-  character too.
-- **Junk handles itself.** Greys are junk by default; add up to 8
-  auto-junk rules written in the same search language and anything
-  matching counts as junk — favorites never do, and your manual
-  marks always win. One click sells it all, with an optional
-  buyback-safe mode.
-- **Upgrades announce themselves.** Loot something better than
-  what you're wearing and a small popup offers one-click Equip —
-  Pawn-powered when installed, sensible item-level logic
-  otherwise, queued politely until combat ends.
-- **Set it up once, take it anywhere.** Named profiles (optionally
-  per-character), sort presets, and one-text-string export/import
-  of your whole setup — settings, columns, custom categories and
-  junk rules included.
-- **Plays well with others.** Optional integrations for
-  Auctionator, TradeSkillMaster, Pawn, Can I Mog It?, Scrap and
-  Syndicator; themes that match ElvUI, EllesmereUI, GW2 UI, Tukui
-  or NDui; and login-time detection of conflicting bag addons with
-  a one-click Disable & Reload offer.
+## Install
 
-## How to use it
+Install from [CurseForge](https://www.curseforge.com/wow/addons/rummage)
+(file for game version 1.60.1 / WoW Forever), or with an addon manager such
+as Addons-Forever, instawow or LemonUp. Manually: download the latest
+`Rummage-*-forever.zip` from
+[GitHub Releases](https://github.com/SeanShaffer88/Rummage/releases), extract
+the `Rummage` folder into your WoW Forever client's `Interface\AddOns\`
+directory, then `/reload`.
 
-1. Extract the `Rummage` folder into
-   `World of Warcraft\_classic_beta_\Interface\AddOns\` and
-   `/reload`.
-2. Open your bags as usual — Rummage replaces the Blizzard bags
-   and bank, and your Open All Bags keybind keeps working.
-3. Type in the search box to filter; click column headers to
-   sort; `/rum config` opens settings, `/rum export` copies your
-   setup as text, and `/rum pet` or `/rum mount` summons a random companion.
+Open your bags as usual — Rummage replaces the Blizzard bags and bank. Type
+in the search box to filter, click column headers to sort, `/rum config` for
+settings. Full guide: the README in the addon folder.
 
-Good to know: item changes that happen during combat are applied
-when combat ends; guild-bank contents and equipment sets depend on
-the APIs provided by the client; and cross-character search results
-are view-only, so an action can never touch another character's cached
-items.
-
-Rummage is by Malikor, GPLv3 or later. It brings together the
-feature sets of Sorted and its plugins in a single addon, plus
-Baganator/Syndicator-style cross-character tracking. 1.5.0 added keyboard navigation, saved searches, a junk-sale log with buyback, sell confirmations, inventory export, auto-profiles by spec/zone, an upgrade stat diff and `/rum apicheck`. 1.6.0 adds mail-expiry warnings, gold history and a sell hint.
-
-**Status note:** 1.11.0 passes the 59-case offline test suite; the new features are not yet verified in game.
+Rummage is by Malikor, GPLv3 or later.

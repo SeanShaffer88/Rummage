@@ -2,26 +2,36 @@
 
 ## TL;DR
 
-**A simple way to manage your bags in WoW Forever** — by Malikor.
-Find things fast, see what items are worth, keep up with your other
-characters, and sell unwanted items with one click.
+**Everything you own, in one sortable table — for WoW Forever.** By Malikor.
+Bags, bank, guild bank and every alt's inventory in a single list view with a
+real search language and one-click junk selling. Bagnon, BetterBags and
+AdiBags show you a grid of icons; Rummage shows you your inventory.
 
-## Features
+## Why Rummage
 
-- Browse your bags, bank, and guild storage from one place.
-- Find items by name or words you remember.
-- Choose a clear list or picture view; sort items your way.
-- Make your own groups and arrange them as you like.
-- Check what your other characters have.
-- See what an item is worth, how strong it is, and when you found it.
-- Mark favorites and unwanted items; sell unwanted items quickly.
-- Move items between bags and storage, combine matching piles, or empty a bag.
-- Spot new finds and gear that may be better.
-- Call a random pet or favorite mount.
-- Use a controller: move through items, use them and mark them with the gamepad.
-- Explain category matches, preview query changes and set a separate pin order for each category.
-- Save named role/profession kits, review configuration merges and inspect compatible storage capacity.
-- Build queries with visual clauses; use explicit controller regions and safe tool-window ownership.
+- **One list, not a grid.** Every item in one sortable table: full name, item
+  level, vendor and auction value, when you found it. Only Sorted offers a
+  list view too — Rummage's search and junk tools go further.
+- **Find anything instantly.** A query language with `ilvl>20`, `q>=uncommon`,
+  `ah>50s`, `#fav`, AND / OR / NOT, plus custom categories you build from
+  searches or by dropping items onto them.
+- **Every character, one search.** Bags, bank, mail and gold of all your alts,
+  cached and searchable from anywhere, with tooltips showing counts on every
+  character.
+- **Junk sells itself — safely.** Grey items plus your own rules, one click to
+  sell, with confirmations, a sale log and one-click buyback.
+
+## Also included
+
+- Grid view, category sections and saved searches; controller (gamepad)
+  navigation; upgrade popups with one-click equip.
+- Profiles and one-string export/import of your whole setup.
+- Optional integrations: Auctionator, TSM, Pawn, CanIMogIt, Scrap, Syndicator;
+  themes for ElvUI, Tukui, NDui, GW2_UI and EllesmereUI.
+
+The full feature list is in [Rummage/FEATURES.md](Rummage/FEATURES.md), the
+player guide in [Rummage/README.md](Rummage/README.md), and what changed in
+[Rummage/CHANGELOG.md](Rummage/CHANGELOG.md).
 
 ## Screenshots
 
@@ -38,22 +48,21 @@ characters, and sell unwanted items with one click.
 </tr>
 </table>
 
+## Install
+
+- **CurseForge** (recommended): [Rummage on CurseForge](https://www.curseforge.com/wow/addons/rummage) — pick the file for game version 1.60.1 (WoW Forever), or install and update it with a manager such as Addons-Forever, instawow or LemonUp.
+- **Manually from GitHub**: download the latest `Rummage-*-forever.zip` from
+  [GitHub Releases](https://github.com/SeanShaffer88/Rummage/releases), extract
+  the `Rummage` folder into the `Interface\AddOns\` directory of the WoW
+  Forever client you actually launch, then `/reload`. The final path should
+  contain `Interface\AddOns\Rummage\Rummage.toc`.
+
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `Rummage/` | The addon: Lua sources, `Rummage.toc`, `Media/`, plus its README, FEATURES, DESCRIPTION and CHANGELOG |
 | `screenshots/` | README gallery images, kept outside the addon package |
-
-The player guide is in [Rummage/README.md](Rummage/README.md); the
-full feature list is in [Rummage/FEATURES.md](Rummage/FEATURES.md);
-what changed is in [Rummage/CHANGELOG.md](Rummage/CHANGELOG.md).
-
-## Install
-
-Extract the `Rummage` folder into the `Interface\AddOns\` directory of the
-WoW Forever client you actually launch, then `/reload`. The final path should
-contain `Interface\AddOns\Rummage\Rummage.toc`.
 
 ## License
 

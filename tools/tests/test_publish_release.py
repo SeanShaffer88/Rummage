@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Offline publication contract tests: fake API, real ZIP bytes; never contacts GitHub."""
+"""Offline publication contract tests: fake API, real ZIP bytes; never contacts GitHub.
+Covers the Rummage-<version>-forever.zip, SHA256SUMS.txt and release.json asset set."""
 import importlib.util
 import io
+import json
 from pathlib import Path
 import tempfile
 import sys
@@ -66,10 +68,11 @@ class PublicationTests(unittest.TestCase):
         (self.root / "Rummage").mkdir()
         (self.root / "Rummage/Test.lua").write_bytes(b"return true\n")
         (self.root / "dist").mkdir()
-        self.name = "Rummage-1.2.3.zip"
+        self.name = "Rummage-1.2.3-forever.zip"
         self.zip = self.root / "dist" / self.name
         self.zip.write_bytes(self.archive())
         (self.zip.parent / "SHA256SUMS.txt").write_bytes(self.checksum(self.zip.read_bytes()))
+        (self.zip.parent / "release.json").write_bytes(self.manifest())
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -89,17 +92,27 @@ class PublicationTests(unittest.TestCase):
     def checksum(self, archive):
         return (P.sha(archive) + "  " + self.name + "\n").encode()
 
+    def manifest(self, **overrides):
+        entry = {"name": "Rummage", "version": "1.2.3", "filename": self.name,
+                 "nolib": False, "interface": 16001, "flavor": "forever"}
+        entry.update(overrides)
+        manifest = {"name": "Rummage", "version": "1.2.3", "filename": self.name,
+                    "nolib": False, "metadata": [entry]}
+        return (json.dumps(manifest) + "\n").encode()
+
     def run_publish(self, api, verify=False):
         return P.publish(api, self.root, "v1.2.3", COMMIT, self.zip, "Notes", verify)
 
-    def complete(self, archive=None):
+    def complete(self, archive=None, manifest=None):
         archive = archive or self.zip.read_bytes()
-        return {self.name: archive, "SHA256SUMS.txt": self.checksum(archive)}
+        return {self.name: archive, "SHA256SUMS.txt": self.checksum(archive),
+                "release.json": manifest if manifest is not None else self.manifest()}
 
     def test_absent_release_creates_and_uploads_once_then_rerun_is_read_only(self):
         api = FakeAPI(absent=True)
         self.assertTrue(self.run_publish(api)["verified"])
-        self.assertEqual(api.writes, [("create", "v1.2.3"), ("upload", self.name), ("upload", "SHA256SUMS.txt")])
+        self.assertEqual(api.writes, [("create", "v1.2.3"), ("upload", self.name),
+                                      ("upload", "SHA256SUMS.txt"), ("upload", "release.json")])
         api.writes.clear()
         self.run_publish(api)
         self.assertEqual(api.writes, [])
@@ -114,13 +127,13 @@ class PublicationTests(unittest.TestCase):
 
     def test_missing_checksum_uses_verified_existing_archive_hash(self):
         remote = self.archive(year=2024)
-        api = FakeAPI({self.name: remote})
+        api = FakeAPI({self.name: remote, "release.json": self.manifest()})
         self.run_publish(api)
         self.assertEqual(api.writes, [("upload", "SHA256SUMS.txt")])
         self.assertEqual(api.data["SHA256SUMS.txt"], self.checksum(remote))
 
     def test_missing_zip_with_matching_checksum_adds_only_zip(self):
-        api = FakeAPI({"SHA256SUMS.txt": self.checksum(self.zip.read_bytes())})
+        api = FakeAPI({"SHA256SUMS.txt": self.checksum(self.zip.read_bytes()), "release.json": self.manifest()})
         self.run_publish(api)
         self.assertEqual(api.writes, [("upload", self.name)])
 
@@ -185,7 +198,7 @@ class PublicationTests(unittest.TestCase):
         api = FakeAPI(absent=True)
         api.create_race = api.upload_race = True
         self.assertTrue(self.run_publish(api)["verified"])
-        self.assertEqual(len(api.writes), 3)
+        self.assertEqual(len(api.writes), 4)
 
     def test_failed_upload_without_raced_asset_fails_and_retains_exit_code(self):
         api = FakeAPI()
@@ -199,10 +212,36 @@ class PublicationTests(unittest.TestCase):
         api = FakeAPI(self.complete())
         self.assertTrue(self.run_publish(api, True)["verified"])
         self.assertEqual(api.writes, [])
-        for api in (FakeAPI(absent=True), FakeAPI({self.name: self.zip.read_bytes()})):
-            with self.assertRaises(P.PublicationError):
-                self.run_publish(api, True)
-            self.assertEqual(api.writes, [])
+        partial = self.complete()
+        for missing in ("release.json", "SHA256SUMS.txt", self.name):
+            assets = {k: v for k, v in partial.items() if k != missing}
+            with self.subTest(missing=missing):
+                api = FakeAPI(assets)
+                with self.assertRaises(P.PublicationError):
+                    self.run_publish(api, True)
+                self.assertEqual(api.writes, [])
+        api = FakeAPI(absent=True)
+        with self.assertRaises(P.PublicationError):
+            self.run_publish(api, True)
+        self.assertEqual(api.writes, [])
+
+    def test_wrong_release_json_fails_before_writes(self):
+        bad = [
+            b"not json",
+            self.manifest(filename="Rummage-1.2.3.zip"),
+            self.manifest(version="1.2.4"),
+            self.manifest(flavor="retail"),
+            self.manifest(interface=110005),
+        ]
+        for manifest in bad:
+            with self.subTest(manifest=manifest[:40]):
+                api = FakeAPI(self.complete(manifest=manifest))
+                with self.assertRaises(P.PublicationError):
+                    self.run_publish(api)
+                self.assertEqual(api.writes, [])
+        api = FakeAPI({self.name: self.zip.read_bytes(), "SHA256SUMS.txt": self.checksum(self.zip.read_bytes())})
+        self.run_publish(api)
+        self.assertEqual(api.writes, [("upload", "release.json")])
 
     def test_remote_tag_or_release_target_mismatch_fails_without_mutation(self):
         api = FakeAPI(self.complete())
