@@ -12,6 +12,9 @@
   next to Sell Junk — left-click buys back the most recently sold stack, right-click buys back
   everything in the log. Visibility and routing match the existing `/rum buyback [n|all]` safety
   checks (combat, cursor, merchant session, funds).
+- **Configurable grid badges** (from Baganator): favorite marker, junk coin, upgrade arrow,
+  new-item glow and stack count on grid icons are each independently toggleable in
+  Appearance settings (`gridBadges`), sanitized on load and included in export/import strings.
 
 **Engineering pillars (locked in by tests)**
 - Zero-GC/event-driven: no visible frame runs `OnUpdate` while idle (guard test); the per-refresh
@@ -24,9 +27,10 @@
 - State: versioned `RummageDB` (schema v7) sanitizing migration covered by existing tests.
 
 **Verification**
-- 173 offline Lua 5.1 cases pass, including reagent classification, deposit guards, footer
-  button visibility/routing and the three new pillar-guard tests. Live-client behaviour (real
-  `DepositReagentBank`, bank session events) remains to be checked in game.
+- 175 offline Lua 5.1 cases pass, including reagent classification, deposit guards, footer
+  button visibility/routing, the three pillar-guard tests and grid-badge toggling/sanitizing/
+  export round-trips. Live-client behaviour (real `DepositReagentBank`, bank session events)
+  remains to be checked in game.
 
 ## 1.15.0 — 2026-12-03
 

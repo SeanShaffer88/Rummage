@@ -22,7 +22,8 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 
 - **Bags and Bank in two windows** (bags + keyring in one, bank in its own), each with its own position, size and scale.
 - **List view** (a configurable table) or **grid view** (icons with
-  item level, count, favorite, junk, upgrade and quest badges).
+  item level, count, favorite, junk, upgrade and quest badges — each
+  badge individually toggleable, 1.16.0).
 - Sort by any column; favorites and/or new items pinned on top.
 - Show, hide, reorder and resize columns (drag a header edge;
   right-click a header to toggle). Columns include Name, Qty, iLvl, Req,

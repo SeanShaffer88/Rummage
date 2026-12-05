@@ -3620,3 +3620,45 @@ test("pillar guard: functional modules toggle independently without touching cor
   assert(R.db.version == 7, "schema version intact")
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
+
+test("grid corner badges are individually toggleable and sanitized on load", function()
+  local env, R = boot()
+  env.__addItem(0, 1, 750, 5, { name = "Cloth", class = 7, stack = 20 })
+  R.db.favorites[750] = 3
+  R.db.junk[750] = true
+  R.Data:ScanInventory()
+  R.UI:Open()
+  R.settings.viewMode = "grid"
+  R.UI:Refresh(); env.__settle(3)
+  local cell
+  for _, row in ipairs(R.UI.gridRows or {}) do
+    for _, c in ipairs(row.cells or {}) do
+      if c.entry and c.entry.id == 750 and c:IsShown() then cell = c end
+    end
+  end
+  assert(cell, "grid cell rendered")
+  assert(cell.fav:IsShown() and cell.junk:IsShown() and tostring(cell.count:GetText()) == "5", "badges on by default")
+  R.settings.gridBadges.fav = false
+  R.settings.gridBadges.junk = false
+  R.settings.gridBadges.count = false
+  R.UI:Refresh(); env.__settle(2)
+  assert(not cell.fav:IsShown() and not cell.junk:IsShown() and tostring(cell.count:GetText()) == "", "badges hidden when disabled")
+  R.settings.gridBadges.fav = true; R.settings.gridBadges.junk = true; R.settings.gridBadges.count = true
+  R.UI:Refresh(); env.__settle(2)
+  assert(cell.fav:IsShown() and cell.junk:IsShown() and tostring(cell.count:GetText()) == "5", "badges restored")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("grid badge settings survive garbage in SavedVariables and export/import round-trips", function()
+  local env, R = boot(function(e)
+    e.RummageDB = { version = 7, settings = { gridBadges = { fav = "yes", bogus = 1, junk = false } } }
+  end)
+  assert(R.settings.gridBadges.fav == true and R.settings.gridBadges.junk == false and R.settings.gridBadges.bogus == nil
+    and R.settings.gridBadges.upgrade == true and R.settings.gridBadges.count == true, "badges sanitized to booleans, unknown keys dropped")
+  R.settings.gridBadges.junk = false
+  local str = R:ExportSettings()
+  R.settings.gridBadges.junk = true
+  assert(R:ImportSettings(str))
+  assert(R.settings.gridBadges.junk == false, "grid badge toggles round-trip through export/import")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)

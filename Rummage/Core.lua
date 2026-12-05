@@ -376,6 +376,7 @@ R.defaults = {
 	tintUnusable = true,
 	gridItemLevel = true,
 	questBadges = true,
+	gridBadges = { fav = true, junk = true, upgrade = true, newItem = true, count = true }, -- 1.16.0: which grid corner badges show
 	hideEmptyCategories = false,
 	protectFavorites = true,
 	buybackSafe = false,
@@ -515,6 +516,11 @@ local function SanitizeSettings(st)
 		else cols.widths[k] = min(1200, max(16, v)) end
 	end
 	for k, v in pairs(st.collapsed) do if v ~= true then st.collapsed[k] = nil end end
+	-- 1.16.0: grid corner badges; unknown keys dropped, missing default to on
+	local gb = {}
+	local src = type(st.gridBadges) == "table" and st.gridBadges or nil
+	for _, k in ipairs({ "fav", "junk", "upgrade", "newItem", "count" }) do gb[k] = not (src and src[k] == false) end
+	st.gridBadges = gb
 	-- 1.5.0: per-view layouts. Only the three known views, each { w, h, scale } within bounds.
 	local vs = {}
 	for _, key in ipairs({ "bags", "bank", "guild", "all" }) do
