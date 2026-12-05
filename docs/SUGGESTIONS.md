@@ -40,7 +40,7 @@ Status key: Done / Partial / Skipped, with reason. Nothing was verified in the g
 15. **Saved searches as sidebar chips** — pin frequent queries (beyond custom categories).
    - **Status:** Done — up to 8 chips above `+ New category`; save via history menu or `/rum savesearch`; right-click removes.
 16. **Drag-to-split in list view** — stack-split without leaving the table.
-   - **Status:** Partial — Shift-drag splits half on the plain item buttons only. The secure Blizzard buttons already split on Shift-click and cannot be changed safely.
+   - **Status:** Done (1.16.0) — Shift-drag splits half on the fallback buttons and Shift-click splits half natively on the secure Blizzard template buttons; the fallback buttons now match it (Shift-click = split half, combat-safe). Shift-drag on the secure template itself remains a whole-stack pickup: the template's drag handler runs before any addon hook, so it cannot be intercepted without taint risk.
 17. **Inventory export** — copy all characters' items as CSV/text.
    - **Status:** Done — `/rum inventory [csv|text]` copy window, all characters, escaped CSV.
 18. **Auto-profile by context** — per spec / zone, reusing the 1.3.0 profiles.

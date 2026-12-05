@@ -15,6 +15,11 @@
 - **Configurable grid badges** (from Baganator): favorite marker, junk coin, upgrade arrow,
   new-item glow and stack count on grid icons are each independently toggleable in
   Appearance settings (`gridBadges`), sanitized on load and included in export/import strings.
+- **Shift-click split parity**: fallback item buttons (used when the secure Blizzard template
+  is unavailable) now split a stack in half on Shift-click, matching the secure template's
+  native behavior; in combat it safely falls back to a plain pickup. Shift-drag on the secure
+  template remains a whole-stack pickup (its drag handler runs before any addon hook and
+  cannot be intercepted without taint risk) — documented in `docs/SUGGESTIONS.md`.
 
 **Engineering pillars (locked in by tests)**
 - Zero-GC/event-driven: no visible frame runs `OnUpdate` while idle (guard test); the per-refresh
@@ -27,10 +32,11 @@
 - State: versioned `RummageDB` (schema v7) sanitizing migration covered by existing tests.
 
 **Verification**
-- 175 offline Lua 5.1 cases pass, including reagent classification, deposit guards, footer
-  button visibility/routing, the three pillar-guard tests and grid-badge toggling/sanitizing/
-  export round-trips. Live-client behaviour (real `DepositReagentBank`, bank session events)
-  remains to be checked in game.
+- 176 offline Lua 5.1 cases pass, including reagent classification, deposit guards, footer
+  button visibility/routing, the three pillar-guard tests, grid-badge toggling/sanitizing/
+  export round-trips and the fallback shift-click split (half split, combat refusal,
+  single-stack pickup). Live-client behaviour (real `DepositReagentBank`, bank session
+  events) remains to be checked in game.
 
 ## 1.15.0 — 2026-12-03
 

@@ -3662,3 +3662,31 @@ test("grid badge settings survive garbage in SavedVariables and export/import ro
   assert(R.settings.gridBadges.junk == false, "grid badge toggles round-trip through export/import")
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
+
+test("fallback item buttons split half on shift-click like the secure template, never in combat", function()
+  local env, R = boot()
+  env.__failItemTemplates = true
+  env.__addItem(0, 1, 780, 10, { name = "Bandage", stack = 20 })
+  R.Data:ScanInventory()
+  open(env, R)
+  local button = R.UI.holders[0] and R.UI.holders[0].buttons[1]
+  assert(button, "fallback button created")
+  button.scripts.OnClick(button, "LeftButton")
+  assert(env.__picked and env.__picked[1] == 0 and env.__picked[2] == 1 and not env.__split, "plain click picks up the whole stack")
+  env.__picked = nil
+  env.__shift = true
+  button.scripts.OnClick(button, "LeftButton")
+  assert(env.__split and env.__split[1] == 0 and env.__split[2] == 1 and env.__split[3] == 5 and not env.__picked, "shift-click splits half onto the cursor")
+  env.__split = nil
+  env.__combat = true
+  button.scripts.OnClick(button, "LeftButton")
+  assert(not env.__split and env.__picked, "in combat shift-click falls back to a plain pickup, no split")
+  env.__shift = false; env.__combat = false
+  env.__addItem(0, 2, 781, 1, { name = "Ring" })
+  R.Data:ScanInventory(); env.__settle(2)
+  local b2 = R.UI:GetItemButton(0, 2)
+  env.__shift = true
+  b2.scripts.OnClick(b2, "LeftButton")
+  assert(not env.__split and env.__picked and env.__picked[2] == 2, "shift-click on a single item picks up without splitting")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)

@@ -29,9 +29,15 @@ local function FallbackButtonScripts(btn)
 	local function bs(self) return self:GetParent():GetID(), self:GetID() end
 	btn:SetScript("OnClick", function(self, button)
 		local bag, slot = bs(self)
-		local link = API.GetSlotInfo(bag, slot)
+		local link, count = API.GetSlotInfo(bag, slot)
 		if link and HandleModifiedItemClick and HandleModifiedItemClick(link) then return end
-		if button == "RightButton" then API.UseContainerItem(bag, slot) else API.PickupContainerItem(bag, slot) end
+		if button == "RightButton" then API.UseContainerItem(bag, slot); return end
+		-- 1.16.0: Shift-click splits a stack in half, matching the secure template's
+		-- native Shift-click behavior (Shift-drag already splits in OnDragStart below).
+		if IsShiftKeyDown and IsShiftKeyDown() and not InCombatLockdown() and API.SplitContainerItem then
+			if count and count > 1 then API.SplitContainerItem(bag, slot, math.floor(count / 2)); return end
+		end
+		API.PickupContainerItem(bag, slot)
 	end)
 	btn:SetScript("OnDragStart", function(self)
 		local bag, slot = bs(self)

@@ -78,7 +78,8 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 ## Items
 
 - **Favorites** with 8 raid-marker icons (star column, or Alt+click);
-  `#pet` finds battle pets.
+  `#pet` finds battle pets. Shift-click (or Shift-drag on fallback buttons)
+  splits a stack in half, 1.16.0.
 - New-item highlighting and a "time since acquired" column.
 - Tint for items you can't use (level, class, proficiency; 1.10.0); quest-starter
   badges; cooldown swipes and locked-item dimming.

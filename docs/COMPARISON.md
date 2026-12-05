@@ -31,8 +31,8 @@ upgrade popup, themes for the big UI suites, profiles and export strings, offlin
 | Transfer to mail / trade / vendor | **– → ✓ 1.9.0** (mail, trade) | ✓ | – | – | – | – | – |
 | Plugin API for other addons | **– → ✓ 1.9.0** | ✓ | ✓ | ✓ | ✓ | ✓ | ~ |
 | Drag an item onto a category | **– → ✓ 1.10.0** | – | – | ✓ | ✓ | ✓ | – |
-| Sort ignoring chosen slots | – | ✓ | – | – | – | ✓ | – |
-| Icon corner badges, configurable | ~ (fixed) | ✓ | ~ | ~ | ~ | ✓ | – |
+| Sort ignoring chosen slots | – (wontfix: only affects Blizzard's physical sort button; Rummage's list is always sorted — removed from roadmap 1.16.0) | ✓ | – | – | – | ✓ | – |
+| Icon corner badges, configurable | ✓ 1.16.0 | ✓ | ~ | ~ | ~ | ✓ | – |
 | Gamepad support | – | ✓ (Forever) | – | – | – | – | – |
 | Junk rules / sale log / buyback | ✓ | – | – | ~ | ~ | ~ | ✓ |
 | Upgrade popup with one-click equip | ✓ | – | – | – | – | – | – |
@@ -78,10 +78,10 @@ lines (split into `UI_Rows.lua`, `UI_Sidebar.lua`, `UI_Footer.lua`).
 
 ## Suggested next (not done)
 
-| Idea | From | Why not now |
+| Idea | From | Status |
 |---|---|---|
 | Guild bank view (live + cached) | Baganator, Bagnon, Sorted, ArkInventory | **Added in 1.9.0** (Guild Bank window); must be checked in game. |
 | Gamepad navigation | Baganator (Forever) | **Added in 1.14.0**; needs a controller to check in game. |
 | Drag an item onto a sidebar category to file it there | BetterBags, AdiBags, ArkInventory | **Added in 1.10.0.** |
-| Ignore chosen slots in sort | Baganator, ArkInventory | Only matters for the Blizzard sort button; Rummage's list is always sorted. |
-| Configurable icon-corner badges in grid view | Baganator | Cosmetic; grid view is secondary to the list. |
+| Ignore chosen slots in sort | Baganator, ArkInventory | **Removed from roadmap (1.16.0)**: only matters for the Blizzard sort button; Rummage's list is always sorted. |
+| Configurable icon-corner badges in grid view | Baganator | **Added in 1.16.0** (per-badge toggles in Appearance settings). |
