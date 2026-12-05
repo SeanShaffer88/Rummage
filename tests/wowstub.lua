@@ -327,6 +327,7 @@ function WOWSTUB(opts)
   }
   env.Enum = { BagIndex = {} }
   env.BACKPACK_CONTAINER, env.BANK_CONTAINER = 0, -1
+  env.EXPANSION_NAME0, env.EXPANSION_NAME1, env.EXPANSION_NAME2 = "Classic", "The Burning Crusade", "Wrath of the Lich King"
   env.NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4
   env.NUM_BANKBAGSLOTS = 6
   local function itemById(link)
@@ -338,7 +339,7 @@ function WOWSTUB(opts)
       local id, it = itemById(link)
       if not it then return nil end
       return it.name, link, it.quality, it.ilvl or 1, it.req or 0, it.type or "Miscellaneous", it.sub or "Junk",
-        it.stack or 1, it.equip or "", 134400, it.sell or 0, it.class or 15, it.subclass or 0, it.bind or 0
+        it.stack or 1, it.equip or "", 134400, it.sell or 0, it.class or 15, it.subclass or 0, it.bind or 0, it.expansion or 0
     end,
     GetItemInfoInstant = function(link)
       local id, it = itemById(link); if not it then return nil end
@@ -348,6 +349,15 @@ function WOWSTUB(opts)
     GetDetailedItemLevelInfo = function(link) local _, it = itemById(link); return it and it.ilvl end,
     GetItemFamily = function() return 0 end,
     RequestLoadItemDataByID = noop,
+  }
+  env.C_TooltipInfo = {
+    GetHyperlink = function(link)
+      local id, it = itemById(link)
+      if not it or not it.tooltip then return nil end
+      local lines = {}
+      for line in tostring(it.tooltip):gmatch("[^\n]+") do lines[#lines + 1] = { leftText = line } end
+      return { lines = lines }
+    end,
   }
   env.C_AddOns = { GetNumAddOns = function() return 0 end, GetAddOnInfo = function() end, GetAddOnMetadata = function(_, k) return k == "Version" and "test" or nil end,
     IsAddOnLoaded = function() return false end }

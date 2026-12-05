@@ -21,7 +21,7 @@ function P:Capture(bags, bank)
  local result = { known = true, unknownReasons = {}, slots = {}, byKey = {} }
  if bank and not R.Data.atBank then unknown(result, "Bank Quantity Unknown / Visit A Banker"); return result end
  for _, bag in ipairs(bags) do
-  if bag ~= R.API.KEYRING then
+  if bag ~= R.API.KEYRING and not R.API.IsVoidBag(bag) then
    local ok, size = pcall(R.API.GetNumSlots, bag)
    if not ok or not integer(size, 0, 1000) or ((bank or bag == R.API.BACKPACK) and size == 0) then unknown(result, "Bank Or Bag Container Unavailable")
    elseif size > 0 then

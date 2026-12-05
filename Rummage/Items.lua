@@ -25,7 +25,7 @@ function Items:Info(link)
 	if not link then return nil end
 	local inf = infoCache[link]
 	if inf then return inf end
-	local name, _, quality, ilvl, reqLevel, itype, subType, maxStack, equipLoc, icon, sellPrice, classID, subclassID, bindType =
+	local name, _, quality, ilvl, reqLevel, itype, subType, maxStack, equipLoc, icon, sellPrice, classID, subclassID, bindType, expansionID =
 		API.GetItemInfo(link)
 	if not name then
 		local id = R.ItemID(link)
@@ -62,10 +62,14 @@ function Items:Info(link)
 		class = classID,
 		subclass = subclassID,
 		bindType = bindType,
+		expansion = expansionID or 0,
 	}
 	inf.slotName = (inf.equipLoc ~= "" and _G[inf.equipLoc]) or ""
 	-- lower-cased once here so text searches don't lower() per item per refresh
 	inf.ltype, inf.lsub, inf.lslot = inf.type:lower(), inf.sub:lower(), inf.slotName:lower()
+	inf.expName = expansionID and _G["EXPANSION_NAME" .. expansionID] or ""
+	if type(inf.expName) ~= "string" then inf.expName = "" end
+	inf.lexp = inf.expName:lower()
 	inf.equippable = inf.equipLoc ~= "" and inf.equipLoc ~= "INVTYPE_BAG" and inf.equipLoc ~= "INVTYPE_QUIVER"
 		and inf.equipLoc ~= "INVTYPE_NON_EQUIP" and inf.equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
 	if infoCount >= INFO_CACHE_MAX then wipe(infoCache); infoCount = 0 end

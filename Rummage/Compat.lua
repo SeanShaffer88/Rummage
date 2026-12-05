@@ -54,6 +54,19 @@ API.BACKPACK = _G.BACKPACK_CONTAINER or 0
 API.BANK = _G.BANK_CONTAINER or -1
 API.KEYRING = _G.KEYRING_CONTAINER          -- -2 on clients that have a keyring
 API.REAGENTBANK = _G.REAGENTBANK_CONTAINER  -- nil on clients without one
+-- Void storage exists only where the client/server provide it (not on 1.6-era content).
+API.VoidBagList = {}
+do
+	local bi = _G.Enum and _G.Enum.BagIndex
+	if bi and bi.VoidStorageTab_1 then
+		for i = 1, 8 do
+			local id = bi["VoidStorageTab_" .. i]
+			if id then API.VoidBagList[#API.VoidBagList + 1] = id end
+		end
+	elseif _G.VOID_STORAGE_MIN and _G.VOID_STORAGE_MAX then
+		for b = _G.VOID_STORAGE_MIN, _G.VOID_STORAGE_MAX do API.VoidBagList[#API.VoidBagList + 1] = b end
+	end
+end
 API.NUM_BAGS = _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS or 4
 API.NUM_BANKBAGS = _G.NUM_BANKBAGSLOTS or 6
 API.FIRST_BANKBAG = API.NUM_BAGS + 1
@@ -78,9 +91,17 @@ else
 	for b = API.FIRST_BANKBAG, API.LAST_BANKBAG do API.BankBagList[#API.BankBagList + 1] = b end
 	if API.REAGENTBANK then API.BankBagList[#API.BankBagList + 1] = API.REAGENTBANK end
 end
+for _, b in ipairs(API.VoidBagList) do API.BankBagList[#API.BankBagList + 1] = b end
 
 local bankSet = {}
 for i, b in ipairs(API.BankBagList) do bankSet[b] = i end
+
+local voidSet = {}
+for _, b in ipairs(API.VoidBagList) do voidSet[b] = true end
+
+function API.IsVoidBag(bag)
+	return voidSet[bag] == true
+end
 
 -- Guild bank tabs (Guild Bank window): pseudo container IDs GUILD_BASE + tab, never real bags.
 API.GUILD_BASE = 1000
@@ -133,6 +154,7 @@ function API.BagLabel(bag)
 	if bag == API.BANK then return "Bank" end
 	if API.KEYRING and bag == API.KEYRING then return "Keyring" end
 	if API.REAGENTBANK and bag == API.REAGENTBANK then return "Reagent Bank" end
+	for i, b in ipairs(API.VoidBagList) do if bag == b then return "Void Storage " .. i end end
 	if API.BankTabs and API.IsBankBag(bag) then return "Bank Tab " .. API.BankIndex(bag) end
 	if API.IsLegacyBankBag(bag) then return "Bank Bag " .. (bag - API.NUM_BAGS) end
 	return "Bag " .. bag
@@ -144,6 +166,7 @@ function API.BagShort(bag)
 	if bag == API.BANK then return "Bank" end
 	if API.KEYRING and bag == API.KEYRING then return "Key" end
 	if API.REAGENTBANK and bag == API.REAGENTBANK then return "Rgt" end
+	for i, b in ipairs(API.VoidBagList) do if bag == b then return "V" .. i end end
 	if API.BankTabs and API.IsBankBag(bag) then return "T" .. API.BankIndex(bag) end
 	if API.IsLegacyBankBag(bag) then return "BB" .. (bag - API.NUM_BAGS) end
 	return "B" .. bag

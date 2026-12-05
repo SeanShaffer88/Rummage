@@ -25,7 +25,9 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
   item level, count, favorite, junk, upgrade and quest badges).
 - Sort by any column; favorites and/or new items pinned on top.
 - Show, hide, reorder and resize columns (drag a header edge;
-  right-click a header to toggle).
+  right-click a header to toggle). Columns include Name, Qty, iLvl, Req,
+  Type, Subtype, Slot, Bind, **Exp** (expansion), Vendor, Age, Location and
+  Owner — sortable by any of them.
 - Group by category, type, quality or bag, with collapsible group
   headers. Identical stacks can combine into one row.
 - Movable, lockable; opacity control. Drag either bottom corner to scale the whole window (1.4.0); drag the right or bottom edge to resize it. Shift-drag a grip to snap to 75/100/125/150%; a live percent shows while dragging; optional per-view size and scale (1.5.0).
@@ -61,9 +63,11 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 | `ilvl>20`, `ilvl:10-20`, `lvl<=30` | item level / required level |
 | `q:rare`, `q>=uncommon` | quality (poor, common, uncommon, rare, epic, legendary) |
 | `type:armor`, `sub:cloth`, `slot:head` | item type / subtype / equip slot |
+| `exp:wrath` | expansion (name contains) |
+| `tooltip:"soulbound"`, `tooltip:battle` | tooltip text contains (secret-safe, cached per item) |
 | `count>5`, `bag:2` | stack size / bag number |
 | `value>1g`, `ah>50s`, `tsm>2g`, `pawn>5` | vendor, Auctionator, TSM value; Pawn upgrade % |
-| `#fav #new #junk #upgrade #boe #bop #bound #gear #consumable #quest #trade #recipe #key #usable #set` | keywords (plus any a plugin adds) |
+| `#fav #new #junk #upgrade #boe #bop #bound #gear #consumable #quest #trade #recipe #key #usable #set #pet` | keywords (plus any a plugin adds) |
 | `a b` / `a & b` | AND |
 | `a \| b` | OR |
 | `!term`, `!(a \| b)` | NOT |
@@ -72,7 +76,8 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 
 ## Items
 
-- **Favorites** with 8 raid-marker icons (star column, or Alt+click).
+- **Favorites** with 8 raid-marker icons (star column, or Alt+click);
+  `#pet` finds battle pets.
 - New-item highlighting and a "time since acquired" column.
 - Tint for items you can't use (level, class, proficiency; 1.10.0); quest-starter
   badges; cooldown swipes and locked-item dimming.
@@ -93,6 +98,9 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 - Cached bags, bank, equipped items, mailbox and gold for every
   character. Browse any character from the name button; forget old
   characters from there.
+- Reagent bank and void storage appear in the bank view where the client
+  provides them (view-only; never transfer targets). Tracked currencies
+  show in the footer.
 - Gold tooltip with every character and the account total.
 - Item tooltips show counts on all characters (bags / bank /
   equipped / mail).

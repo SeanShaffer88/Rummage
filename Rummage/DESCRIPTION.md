@@ -4,10 +4,11 @@
 replacement for WoW Forever — by Malikor.
 
 Your bags are a database. Why read them as a grid of icons? Rummage puts
-every item you own — bags, bank, guild bank, alts — into a single sortable
-table with full names, item level, vendor and auction value, and when you
-found it. Bagnon, BetterBags and AdiBags show icons; Rummage shows your
-inventory.
+every item you own — bags, bank, reagent bank and void storage where the
+client provides them, guild bank, mailbox, and every alt — into a single
+sortable table with full names, item level, vendor and auction value,
+binding, expansion, and when you found it. Bagnon, BetterBags and AdiBags
+show icons; Rummage shows your inventory.
 
 ## What makes it different
 

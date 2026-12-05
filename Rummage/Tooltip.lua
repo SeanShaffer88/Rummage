@@ -98,6 +98,35 @@ end
 
 local function OnCleared(tt) tt.rummageID = nil end
 
+-- Lower-cased tooltip text per item ID, for the tooltip: search field. Cached and
+-- bounded; secret values are never read. Returns "" when the client has no data.
+local searchCache, searchCount = {}, 0
+function Tooltip:SearchText(e)
+	if not e or type(e.link) ~= "string" or R.IsSecret(e.link) then return nil end
+	local id = R.ItemID and R.ItemID(e.link)
+	if not id then return nil end
+	local hit = searchCache[id]
+	if hit ~= nil then return hit end
+	local text = ""
+	if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
+		local ok, data = pcall(C_TooltipInfo.GetHyperlink, e.link)
+		if ok and type(data) == "table" and type(data.lines) == "table" then
+			local parts = {}
+			for _, line in ipairs(data.lines) do
+				if type(line) == "table" then
+					if type(line.leftText) == "string" and not R.IsSecret(line.leftText) then parts[#parts + 1] = line.leftText end
+					if type(line.rightText) == "string" and not R.IsSecret(line.rightText) then parts[#parts + 1] = line.rightText end
+				end
+			end
+			text = table.concat(parts, " "):lower()
+		end
+	end
+	if searchCount >= 2000 then wipe(searchCache); searchCount = 0 end
+	searchCache[id] = text
+	searchCount = searchCount + 1
+	return text
+end
+
 function Tooltip:Init()
 	local tips = { GameTooltip, ItemRefTooltip }
 	for _, tt in ipairs(tips) do
