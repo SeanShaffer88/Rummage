@@ -160,7 +160,28 @@ def verify_checksum(data, name, digest):
         raise PublicationError("Checksum asset does not match the verified ZIP and exact filename")
 
 
-def inspect(api, release, tag, commit, zip_name, local_zip, files, directories):
+def verify_manifest(data, zip_name, version, interface):
+    try:
+        manifest = json.loads(data.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise PublicationError("release.json is not valid UTF-8 JSON") from exc
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("name"), str) or not manifest["name"]:
+        raise PublicationError("release.json has no addon name")
+    if manifest.get("version") != version or manifest.get("filename") != zip_name:
+        raise PublicationError("release.json does not name the verified ZIP and version")
+    entry = None
+    metadata = manifest.get("metadata")
+    if isinstance(metadata, list):
+        for item in metadata:
+            if isinstance(item, dict) and item.get("filename") == zip_name:
+                entry = item
+                break
+    if (not entry or entry.get("version") != version or entry.get("flavor") != "forever"
+            or entry.get("interface") != interface):
+        raise PublicationError("release.json does not declare the ZIP as the forever build for interface %s" % interface)
+
+
+def inspect(api, release, tag, commit, zip_name, local_zip, files, directories, version, interface):
     if release["tag_name"] != tag:
         raise PublicationError("Release tag mismatch")
     target = release.get("target_commitish", "")
@@ -168,7 +189,7 @@ def inspect(api, release, tag, commit, zip_name, local_zip, files, directories):
         raise PublicationError("Release target commit differs from the checked tag")
     assets = {}
     for asset in release.get("assets", []):
-        if asset["name"] in (zip_name, "SHA256SUMS.txt"):
+        if asset["name"] in (zip_name, "SHA256SUMS.txt", "release.json"):
             if asset["name"] in assets:
                 raise PublicationError("Duplicate expected release asset name")
             assets[asset["name"]] = asset
@@ -176,14 +197,21 @@ def inspect(api, release, tag, commit, zip_name, local_zip, files, directories):
     digest = verify_zip(zip_data, files, directories)
     if "SHA256SUMS.txt" in assets:
         verify_checksum(api.download(assets["SHA256SUMS.txt"]), zip_name, digest)
+    if "release.json" in assets:
+        verify_manifest(api.download(assets["release.json"]), zip_name, version, interface)
     return assets, zip_data, digest
 
 
-def publish(api, root, tag, commit, zip_path, notes, verify_only=False, expected=None):
+def publish(api, root, tag, commit, zip_path, notes, verify_only=False, expected=None, interface=16001):
     files, directories = expected if expected is not None else source_inventory(root)
+    version_match = re.fullmatch(r"Rummage-(\d+\.\d+\.\d+)-forever\.zip", zip_path.name)
+    if not version_match:
+        raise PublicationError("ZIP name must be Rummage-<version>-forever.zip")
+    version = version_match.group(1)
     local_zip = zip_path.read_bytes()
     verify_zip(local_zip, files, directories)
     verify_checksum((zip_path.parent / "SHA256SUMS.txt").read_bytes(), zip_path.name, sha(local_zip))
+    verify_manifest((zip_path.parent / "release.json").read_bytes(), zip_path.name, version, interface)
     if api.tag_commit(tag) != commit:
         raise PublicationError("Remote tag does not resolve to the exact tagged checkout commit")
     release = api.release(tag)
@@ -199,8 +227,9 @@ def publish(api, root, tag, commit, zip_path, notes, verify_only=False, expected
             if release is None:
                 raise exc
     for _ in range(4):
-        assets, zip_data, digest = inspect(api, release, tag, commit, zip_path.name, local_zip, files, directories)
-        missing = [name for name in (zip_path.name, "SHA256SUMS.txt") if name not in assets]
+        assets, zip_data, digest = inspect(api, release, tag, commit, zip_path.name, local_zip, files, directories,
+                                           version, interface)
+        missing = [name for name in (zip_path.name, "SHA256SUMS.txt", "release.json") if name not in assets]
         if not missing:
             return {"tag": tag, "files": len(files), "sha256": digest, "verified": True}
         if verify_only:
@@ -208,7 +237,13 @@ def publish(api, root, tag, commit, zip_path, notes, verify_only=False, expected
         name = missing[0]
         with tempfile.TemporaryDirectory(prefix="rummage-release-") as temp:
             path = Path(temp) / name
-            path.write_bytes(local_zip if name == zip_path.name else (digest + "  " + zip_path.name + "\n").encode("ascii"))
+            if name == zip_path.name:
+                payload = local_zip
+            elif name == "SHA256SUMS.txt":
+                payload = (digest + "  " + zip_path.name + "\n").encode("ascii")
+            else:
+                payload = (zip_path.parent / "release.json").read_bytes()
+            path.write_bytes(payload)
             try:
                 api.upload(tag, path)
             except ApiError as exc:
@@ -216,7 +251,8 @@ def publish(api, root, tag, commit, zip_path, notes, verify_only=False, expected
                 raced = api.release(tag)
                 if raced is None:
                     raise exc
-                raced_assets, _, _ = inspect(api, raced, tag, commit, zip_path.name, local_zip, files, directories)
+                raced_assets, _, _ = inspect(api, raced, tag, commit, zip_path.name, local_zip, files, directories,
+                                             version, interface)
                 if name not in raced_assets:
                     raise exc
                 release = raced
@@ -243,9 +279,13 @@ def main():
     args = parser.parse_args()
     try:
         root = args.root.resolve()
-        version = re.search(r"^## Version:\s*(\d+\.\d+\.\d+)\s*$", (root / "Rummage/Rummage.toc").read_text(), re.M)
+        toc = (root / "Rummage/Rummage.toc").read_text()
+        version = re.search(r"^## Version:\s*(\d+\.\d+\.\d+)\s*$", toc, re.M)
+        interface = re.search(r"^## Interface:\s*(\d+)\s*$", toc, re.M)
         if not version or args.tag != "v" + version.group(1):
             raise PublicationError("Tag must exactly match the TOC version")
+        if not interface:
+            raise PublicationError("TOC Interface is missing")
         commit = git(root, "rev-parse", "HEAD")
         if git(root, "rev-parse", "refs/tags/" + args.tag + "^{commit}") != commit:
             raise PublicationError("HEAD must be the requested existing local tag")
@@ -265,8 +305,8 @@ def main():
                 if str(parent) != ".":
                     directories.add(str(parent) + "/")
         result = publish(GitHub(args.repo), root, args.tag, commit,
-                         root / ("dist/Rummage-%s.zip" % version.group(1)), notes, args.verify_only,
-                         (files, directories))
+                         root / ("dist/Rummage-%s-forever.zip" % version.group(1)), notes, args.verify_only,
+                         (files, directories), int(interface.group(1)))
         print(json.dumps(result, sort_keys=True))
         return 0
     except (PublicationError, OSError, subprocess.TimeoutExpired, KeyError, json.JSONDecodeError) as exc:

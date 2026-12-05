@@ -244,7 +244,7 @@ end
 local function others(list, except)
 	local out = {}
 	for _, b in ipairs(list) do
-		if b ~= except and not (API.KEYRING and b == API.KEYRING) then out[#out + 1] = b end
+		if b ~= except and not (API.KEYRING and b == API.KEYRING) and not API.IsVoidBag(b) then out[#out + 1] = b end
 	end
 	return out
 end

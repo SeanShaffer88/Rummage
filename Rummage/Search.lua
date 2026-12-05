@@ -3,10 +3,10 @@
 --   ( ) group terms, "quoted text" keeps spaces (name:"linen cloth", "of the bear").
 --   plain text        name / type / subtype / slot contains text
 --   #keyword          #fav #new #junk #upgrade #bound #boe #bop #gear #consumable
---                     #quest #trade #recipe #key #usable #set, plus plugin keywords
+--                     #quest #trade #recipe #key #usable #set #pet, plus plugin keywords
 --   field op value    ilvl>20  lvl<=30  count>5  q:rare  q>=uncommon  type:armor
 --                     sub:cloth  slot:head  bag:2  value>1g  ah>50s  tsm>2g  ilvl:10-20
---                     set:tank  name:linen
+--                     set:tank  name:linen  exp:wrath  tooltip:"soulbound"
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, ns = ...
@@ -102,6 +102,9 @@ local TEXT_FIELDS = {
 	slot = function(e) return infoField(e, "lslot") end,
 	name = function(e) return e.lname end,
 	set = function(e) return R.Items:SetNames(e) end,
+	exp = function(e) return infoField(e, "lexp") end,
+	expansion = function(e) return infoField(e, "lexp") end,
+	tooltip = function(e) return R.Tooltip and R.Tooltip.SearchText and R.Tooltip:SearchText(e) or nil end,
 }
 
 local KEYWORDS = {
@@ -127,6 +130,8 @@ local KEYWORDS = {
 	usable = function(e) return R.Items:Usable(e) end,
 	set = function(e) return R.Items:InSet(e) end,
 	equipset = function(e) return R.Items:InSet(e) end,
+	pet = function(e) return infoField(e, "class") == 15 end,
+	battlepet = function(e) return infoField(e, "class") == 15 end,
 }
 
 -- Plugin keywords (1.9.0): other addons add #name terms with

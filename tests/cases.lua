@@ -3471,3 +3471,24 @@ test("controller input goes to the window used last; grid D-pad moves by one", f
   R.UI:HandlePadButton("PADDRIGHT")
   assert(R.UI.selected == list[2], "grid right moves by one")
 end)
+
+test("expansion, tooltip-text and battle-pet search fields and the Exp column work off cached item data", function()
+ local env, R = boot()
+ local link1 = env.__addItem(0, 1, 701, 1, { name = "Wrath Relic", class = 2, expansion = 2, tooltip = "Unique\nSoulbound" })
+ local link2 = env.__addItem(0, 2, 702, 1, { name = "Cat Figurine", class = 15, expansion = 0, tooltip = "Battle Pet\nBinds when picked up" })
+ R.Data:ScanInventory()
+ local function entryFor(link)
+  local id = R.ItemID(link)
+  return { id = id, link = link, count = 1, lname = env.__items[id].name:lower(), quality = env.__items[id].quality,
+    info = R.Items:Info(link) }
+ end
+ local e1, e2 = entryFor(link1), entryFor(link2)
+ assert(R.Search:Matches("exp:wrath", e1) and not R.Search:Matches("exp:wrath", e2))
+ assert(R.Search:Matches("exp:classic", e2) and not R.Search:Matches("exp:classic", e1))
+ assert(R.Search:Matches('tooltip:"soulbound"', e1) and not R.Search:Matches('tooltip:"soulbound"', e2))
+ assert(R.Search:Matches("tooltip:battle", e2) and not R.Search:Matches("tooltip:battle", e1))
+ assert(R.Search:Matches("#pet", e2) and not R.Search:Matches("#pet", e1))
+ assert(R.Search:Matches("!#pet exp:wrath", e1))
+ assert(R.Columns:ValueOf("exp", e1) == "Wrath of the Lich King")
+ assert(not env.__errors, "errors: " .. tostring(env.__errors and env.__errors[1]))
+end)

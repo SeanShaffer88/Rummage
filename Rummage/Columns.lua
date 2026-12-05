@@ -131,6 +131,9 @@ function Columns:RegisterBuiltins()
 		value = function(e) return e.bound and 5 or info(e, "bindType", 0) end,
 		text = function(e) return R.Items:BindText(e) end })
 
+	self:Register({ key = "exp", title = "Exp", width = 76, label = "Expansion", hidden = true,
+		value = function(e) return info(e, "expName", "") end })
+
 	self:Register({ key = "value", title = "Vendor", width = 86, align = "RIGHT", label = "Vendor value",
 		value = function(e)
 			local p = info(e, "sell", 0)
