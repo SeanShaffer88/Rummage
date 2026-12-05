@@ -203,7 +203,7 @@ function UI:LayoutFooter(buttons, busy)
  local responsive = self:ResponsiveChrome()
  local control = responsive and math.max(22, R.settings.fontSize + 8) or 22
  local available = math.max(1, self.frame:GetWidth() - W:Pad() * 2 - 28)
- local defaults = { [self.btnSell] = 74, [self.btnRestack] = 60, [self.btnSort] = 46, [self.btnTransfer] = 70, [self.btnPadFocus] = 94 }
+ local defaults = { [self.btnSell] = 74, [self.btnBuyback] = 64, [self.btnReagents] = 64, [self.btnRestack] = 60, [self.btnSort] = 46, [self.btnTransfer] = 70, [self.btnPadFocus] = 94 }
  local right, row, prev = available, 0, nil
  local bounds = {}
  for i = #buttons, 1, -1 do
@@ -328,6 +328,12 @@ function UI:UpdateFooter()
 	if controller then buttons[#buttons + 1] = self.btnPadFocus end
 	self.btnSell:SetShown(interactive and self.view == "bags" and merchant)
 	if self.btnSell:IsShown() then buttons[#buttons + 1] = self.btnSell end
+	local junkLog = type(R.db.junkLog) == "table" and R.db.junkLog or nil
+	self.btnBuyback:SetShown(interactive and self.view == "bags" and merchant and junkLog ~= nil and #junkLog > 0)
+	if self.btnBuyback:IsShown() then buttons[#buttons + 1] = self.btnBuyback end
+	local canReagent = interactive and self.view == "bags" and R.Data.atBank and API.REAGENTBANK ~= nil and R.Mover:HasReagents()
+	self.btnReagents:SetShown(canReagent and true or false)
+	if canReagent then buttons[#buttons + 1] = self.btnReagents end
 	self.btnRestack:SetShown(interactive)
 	if interactive then buttons[#buttons + 1] = self.btnRestack end
 	local canSort = interactive and ((self.view == "bags" and API.SortBags) or (self.view == "bank" and API.SortBankBags))

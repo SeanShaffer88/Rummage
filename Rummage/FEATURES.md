@@ -1,6 +1,6 @@
 # Rummage — Features
 
-The feature list for Rummage 1.15.0 for WoW Forever
+The feature list for Rummage 1.16.0 for WoW Forever
 (Interface 16001). For the short version see `README.md`; for
 store-listing copy see `DESCRIPTION.md`.
 
@@ -123,6 +123,14 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
   and filters) between bags and bank. **Empty a bag** by
   right-clicking its icon. Drop the cursor item onto empty list
   space to put it in a free slot. Low-bag-space warning.
+- **Deposit Reagents** (1.16.0): a footer **Reagents** button (or
+  `/rum reagents`) moves every reagent in your bags into the reagent
+  bank at a banker — the client's own deposit-all when available,
+  otherwise one verified move per stack. Locked stacks and gear are
+  never moved.
+- **Footer Buyback** (1.16.0): with a merchant open, left-click
+  **Buyback** to buy back the last sold stack, right-click for the
+  whole sale log. Same safety checks as `/rum buyback`.
 
 ## Extra utilities
 
@@ -240,7 +248,7 @@ upgrade popup stat diff, secret-value-safe tooltip reads, `/rum apicheck`.
 ## Commands
 
 `/rum` toggle bags · `/rum bank` · `/rum guild` · `/rum search <text>` ·
-`/rum config` · `/rum restack` · `/rum sell` · `/rum conflicts` ·
+`/rum config` · `/rum restack` · `/rum sell` · `/rum reagents` · `/rum conflicts` ·
 `/rum keys` · `/rum upgrade` · `/rum export` · `/rum import` ·
 `/rum apicheck` · `/rum inventory [csv|text]` · `/rum autoprofile` ·
 `/rum savesearch` · `/rum junklog` · `/rum buyback [n]` · `/rum reset`. Diagnostics: `/fdebug` overlay and `/fdebug report`.

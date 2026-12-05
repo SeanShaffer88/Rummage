@@ -89,6 +89,8 @@ SlashCmdList.RUMMAGE = function(msg)
 		R.Mover:Restack(R.UI.view)
 	elseif cmd == "sell" then
 		R.Junk:SellAll()
+	elseif cmd == "reagents" then
+		R.Mover:DepositReagents()
 	elseif cmd == "conflicts" then
 		R.Hooks:CheckConflicts(true)
 	elseif cmd == "reset" then

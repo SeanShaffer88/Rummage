@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.16.0 — 2026-12-05
+
+**Added**
+- **Deposit Reagents**: a footer **Reagents** button (and `/rum reagents`) moves every reagent
+  (trade-goods class, filtered by the reagent bank family when the client reports one) from
+  your bags into the reagent bank while at a banker. Uses the client's own `DepositReagentBank`
+  when present; otherwise the sequential mover walks each stack in, re-checking locks and slot
+  identity before every move. Locked stacks, the keyring and gear are never sources.
+- **Footer Buyback button**: with a merchant open and a non-empty sale log, **Buyback** appears
+  next to Sell Junk — left-click buys back the most recently sold stack, right-click buys back
+  everything in the log. Visibility and routing match the existing `/rum buyback [n|all]` safety
+  checks (combat, cursor, merchant session, funds).
+
+**Verification**
+- 170 offline Lua 5.1 cases pass, including reagent classification, deposit guards and footer
+  button visibility/routing. Live-client behaviour (real `DepositReagentBank`, bank session
+  events) remains to be checked in game.
+
 ## 1.15.0 — 2026-12-03
 
 **Added**

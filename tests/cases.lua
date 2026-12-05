@@ -3492,3 +3492,62 @@ test("expansion, tooltip-text and battle-pet search fields and the Exp column wo
  assert(R.Columns:ValueOf("exp", e1) == "Wrath of the Lich King")
  assert(not env.__errors, "errors: " .. tostring(env.__errors and env.__errors[1]))
 end)
+
+test("reagent deposit classifies trade goods only, skips locked stacks, and prefers the client deposit-all", function()
+  local env, R = boot()
+  R.API.REAGENTBANK = -3; env.__bags[-3] = { size = 98 }
+  local herb = env.__addItem(0, 1, 710, 20, { name = "Fadeleaf", class = 7, stack = 20 })
+  local dust = env.__addItem(0, 2, 711, 5, { name = "Dust", class = 5, stack = 20 })
+  local gear = env.__addItem(0, 3, 712, 1, { name = "Sword", class = 2, equip = "INVTYPE_MAINHAND" })
+  env.__addItem(0, 4, 713, 5, { name = "Sungrass", class = 7, stack = 20 })
+  env.__bags[0][4].locked = true
+  assert(R.API.REAGENTBANK == -3)
+  assert(R.Mover:IsReagent(herb) and R.Mover:IsReagent(dust) and not R.Mover:IsReagent(gear) and not R.Mover:IsReagent(nil))
+  local sources, n = R.Mover:ReagentSources()
+  assert(n == 2 and sources[1][1] == 0 and sources[1][2] == 1 and sources[2][2] == 2, "locked stacks and gear are not sources")
+  assert(R.Mover:HasReagents())
+  assert(not R.Mover:DepositReagents(), "refused away from a banker")
+  R.Data.atBank = true
+  local calls = 0; env.DepositReagentBank = function() calls = calls + 1 end
+  assert(R.Mover:DepositReagents() == true and calls == 1, "client deposit-all preferred")
+  env.DepositReagentBank = nil
+  assert(R.Mover:DepositReagents() == true and R.Mover:IsShown(), "fallback starts the sequential mover")
+  R.Mover:Stop()
+  env.__bags[0][1], env.__bags[0][2] = nil, nil
+  assert(not R.Mover:HasReagents() and not R.Mover:DepositReagents(), "no reagents left")
+  R.API.REAGENTBANK = nil
+  assert(not R.Mover:HasReagents() and not R.Mover:DepositReagents(), "client without a reagent bank")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("footer shows Buyback only with a merchant and sale log, Reagents only at a banker with reagents, clicks route correctly", function()
+  local env, R = boot()
+  R.API.REAGENTBANK = -3; env.__bags[-3] = { size = 98 }
+  env.__addItem(0, 1, 720, 20, { name = "Fadeleaf", class = 7 })
+  R.Data:ScanInventory()
+  R.UI:Open(); env.__settle(2)
+  assert(not R.UI.btnBuyback:IsShown() and not R.UI.btnReagents:IsShown(), "no merchant and not at a banker")
+  env.MerchantFrame.shown = true
+  R.db.junkLog = { { id = "sale:1:1", t = 1, link = "[Fadeleaf]", count = 20, value = 400 } }
+  R.Data.atBank = true
+  R.UI:Refresh(); env.__settle(2)
+  assert(R.UI.btnBuyback:IsShown(), "merchant plus sale log shows Buyback")
+  assert(R.UI.btnReagents:IsShown(), "banker plus reagents shows Reagents")
+  local args = {}
+  local origBuyback = R.Junk.Buyback
+  R.Junk.Buyback = function(_, n) args[#args + 1] = n end
+  R.UI.btnBuyback.scripts.OnClick(R.UI.btnBuyback, "LeftButton")
+  R.UI.btnBuyback.scripts.OnClick(R.UI.btnBuyback, "RightButton")
+  R.Junk.Buyback = origBuyback
+  assert(args[1] == "1" and args[2] == "all", "left-click buys the latest sale, right-click buys all")
+  env.MerchantFrame.shown = false
+  R.UI:Refresh(); env.__settle(2)
+  assert(not R.UI.btnBuyback:IsShown(), "merchant closed hides Buyback")
+  env.MerchantFrame.shown = true; R.db.junkLog = {}
+  R.UI:Refresh(); env.__settle(2)
+  assert(not R.UI.btnBuyback:IsShown(), "empty sale log hides Buyback")
+  R.Data.atBank = false
+  R.UI:Refresh(); env.__settle(2)
+  assert(not R.UI.btnReagents:IsShown(), "away from a banker hides Reagents")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)

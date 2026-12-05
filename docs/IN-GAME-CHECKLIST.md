@@ -25,6 +25,8 @@ Mark each line ✅ pass, ❌ fail (write what happened) or ⏭ skipped.
 - [ ] **Keep Quantities** (`/rum tools`): keep 5 of a 20-stack, sell. Exactly 15 go; the 5 stay
       (needs one free bag slot for the split).
 - [ ] `/rum buyback 1`: the last sold item comes back and the gold leaves.
+- [ ] Footer **Buyback** button appears with a vendor open and a non-empty sale log; left-click
+      buys the latest sale, right-click buys all. It hides when the vendor closes or the log is empty.
 - [ ] `/rum history` → **Buy Back** on an Observed sale row: returns that exact stack; the
       button can't be pressed twice while Pending.
 - [ ] Close the vendor mid-sale: selling stops; reopening doesn't resume it.
@@ -36,6 +38,9 @@ Mark each line ✅ pass, ❌ fail (write what happened) or ⏭ skipped.
 - [ ] At a banker, Bags and Bank open side by side. Drag items both ways.
 - [ ] Footer **To Bank** / **From Bank** moves the listed items (after search/filters) and
       merges into partial stacks.
+- [ ] Footer **Reagents** (or `/rum reagents`) at a banker: herbs/trade goods leave the bags for
+      the reagent bank; gear, locked stacks and the keyring stay. Run `/rum apicheck` first — if
+      the client has `DepositReagentBank`, that one-call path is used.
 - [ ] Close the bank mid-transfer: it stops, nothing ends up on the cursor.
 - [ ] **Bank Restock** (`/rum plan` → Restock): set a target (e.g. 20 food), **Save Target**, **Preview**, **Execute**.
       Exactly the missing amount comes from the bank; a stack is split if needed.

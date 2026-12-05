@@ -421,3 +421,87 @@ function Mover:TransferEntries(entries, toBank, session)
 	local targets = toBank and others(API.BankBagList) or others(API.InvBagList)
 	self:Start(self:PlanTransfer(sources, targets), "transfer")
 end
+
+---------------------------------------------------------------------------
+-- Reagent bank deposit (1.16.0). One action at a banker moves every reagent
+-- from the bags into the reagent bank. Uses the client's own DepositReagentBank
+-- when it exists; otherwise the generic mover walks each fitting item into the
+-- reagent bank container, re-checking every slot before each move.
+---------------------------------------------------------------------------
+local REAGENT_CLASS = { [5] = true, [7] = true } -- 5 = legacy Reagent, 7 = Trade Goods
+
+-- Bag family the reagent bank accepts, when the client reports one (0 = any).
+function Mover.ReagentFamily()
+	if not API.REAGENTBANK or not API.GetNumFreeSlots then return 0 end
+	local ok, _, family = pcall(API.GetNumFreeSlots, API.REAGENTBANK)
+	if ok and type(family) == "number" and family == family and family >= 0 and family < math.huge then return family end
+	return 0
+end
+
+-- Is this link a reagent-bank candidate? Trade-goods class (or legacy reagent
+-- class), additionally filtered by the reagent bank family when one is known.
+function Mover:IsReagent(link, id)
+	if not link then return false end
+	local inf = R.Items:Info(link)
+	if not inf then return false end
+	if not REAGENT_CLASS[inf.class] then return false end
+	local family = Mover.ReagentFamily()
+	if family ~= 0 then
+		id = id or R.ItemID(link)
+		if not id or not API.FitsBag(id, family) then return false end
+	end
+	return true
+end
+
+-- Live slots in the bags holding reagents: { bag, slot } list, plus the count.
+function Mover:ReagentSources()
+	local sources, n = {}, 0
+	for _, bag in ipairs(API.InvBagList) do
+		if bag ~= API.KEYRING and bag ~= API.REAGENTBANK then
+			for slot = 1, API.GetNumSlots(bag) or 0 do
+				local link, _, _, _, locked, id = API.GetSlotInfo(bag, slot)
+				if link and not locked and self:IsReagent(link, id) then
+					n = n + 1
+					sources[n] = { bag, slot }
+				end
+			end
+		end
+	end
+	return sources, n
+end
+
+function Mover:HasReagents()
+	if not API.REAGENTBANK then return false end
+	local _, n = self:ReagentSources()
+	return n > 0
+end
+
+-- Planner for the fallback path: move every reagent source into the reagent bank.
+function Mover:PlanReagentDeposit()
+	if not API.REAGENTBANK then return nil end
+	local sources = self:ReagentSources()
+	if #sources == 0 then return nil end
+	return self:PlanTransfer(sources, { API.REAGENTBANK })
+end
+
+function Mover:DepositReagents()
+	if not API.REAGENTBANK then return R:Print("This client has no reagent bank.") end
+	if not R.Data.atBank then return R:Print("Visit a banker first.") end
+	if InCombatLockdown() then return R:Print("Can't move items in combat.") end
+	if self:Busy() then return R:Print("Already moving items; please wait.") end
+	if GetCursorInfo() then return R:Print("Put down the cursor item before moving items.") end
+	-- Fast path: the client's own one-call deposit (same action as the bank UI button).
+	local depositAll = _G.DepositReagentBank
+	if type(depositAll) == "function" then
+		local ok, err = pcall(depositAll)
+		if not ok then return R:Print("Reagent deposit failed: " .. tostring(err)) end
+		R.ActionHistory:Record("Transfer", "Observed", { reason = "Reagent Bank Deposit All" })
+		R:Print("Reagents deposited into the reagent bank.")
+		R:RequestRefresh()
+		return true
+	end
+	local plan = self:PlanReagentDeposit()
+	if not plan then return R:Print("No reagents in your bags.") end
+	return self:Start(plan, "reagents", function() R:Print("Reagents deposited into the reagent bank.") end,
+		function() return R.Data.atBank end)
+end

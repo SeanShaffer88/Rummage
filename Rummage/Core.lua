@@ -184,7 +184,7 @@ BINDING_NAME_RUMMAGE_SEARCH = "Open bags and focus search"
 R.L = {
 	bags = "Bags", bank = "Bank", guild = "Guild Bank", guildShort = "Guild", allTabs = "All tabs", toGrid = "Grid", toList = "List",
 	transfer = "Transfer", toBags = "To Bags", toBank = "To Bank",
-	sort = "Sort", restack = "Restack", sellJunk = "Sell Junk",
+	sort = "Sort", restack = "Restack", sellJunk = "Sell Junk", reagents = "Reagents", buyback = "Buyback",
 	freeFmt = "%d/%d free", cachedBank = "Cached bank",
 	viewTotal = "View", junkTotal = "junk",
 	searchHint = "Search  (e.g. ilvl>20 #boe | q:epic)",
@@ -201,7 +201,7 @@ R.L = {
 	tabGeneral = "General", tabAppearance = "Appearance", tabItems = "Items & Junk",
 	tabColumns = "Columns", tabCategories = "Categories", tabAbout = "About",
 	preset = "Preset",
-	slashUsage = "/rum [bank | guild | search <text> | pet [favorite] | mount | config | restack | sell | conflicts | keys | reset | upgrade (preview popup) | export | import <string> | apicheck [export] | gold | mail | perf | inventory [csv|text] | autoprofile | savesearch | junklog | buyback [n|all] | debug [report|reset]]",
+	slashUsage = "/rum [bank | guild | search <text> | pet [favorite] | mount | config | restack | sell | reagents | conflicts | keys | reset | upgrade (preview popup) | export | import <string> | apicheck [export] | gold | mail | perf | inventory [csv|text] | autoprofile | savesearch | junklog | buyback [n|all] | debug [report|reset]]",
 }
 do
 	local loc = (GetLocale and GetLocale()) or "enUS"
