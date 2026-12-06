@@ -203,6 +203,7 @@ function Items:Prepare(e, char, isMe, isLive)
 	e.icon = e.icon or (inf and inf.icon) or 134400
 	e.fav = R.db.favorites[e.id]
 	e.new = isMe and R.Data.newItems[e.id] or nil
+	e.unequipped = isMe and R.Data.unequipped[e.id] and true or nil
 	e.acquired = char.acquired and char.acquired[e.id]
 	-- live = bag/slot are real locations in the player's current bags (integrations
 	-- that inspect a slot, like Can I Mog It? and Scrap, must not get cached ones)

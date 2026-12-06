@@ -106,12 +106,19 @@ builders.general = function(p)
 		"The guild vault opens in Rummage's Guild Bank window. Requires /reload to take full effect.", function() O:NeedReload() end)
 	st:Check("Open Bank and Guild Bank beside Bags", "dockBeside",
 		"They open next to the Bags window (left if there's room, else right) with the same height and scale, no wider than Bags. Off: they open where you last left them.")
-	st:Check("Lock window position", "locked", "Prevents moving and resizing.")
+	st:Check("Lock window position", "locked", "Prevents moving and resizing; the corner scale grips and edge handles are hidden too.",
+		function() R:EachUI(function(w) w:UpdateGrips() end) end)
 	st:Check("Clear search when opened", "resetSearchOnOpen")
 	st:Check("Remember last selected category", "rememberCategory",
 		"On: the bag reopens on the category you used last, even after logging out. Off: it always opens on All Items.",
 		function(v) if v then S().lastCategory = R.UI.category or "all" end end)
 	st:Check("Clear \"new\" marks when closed", "clearNewOnClose")
+	st:Slider("Keep \"unequipped\" marks for", "unequippedCycles", 0, 10, 1,
+		function(v) return v == 0 and "off" or (v == 1 and "1 close" or (v .. " closes")) end,
+		nil)
+	st:Note("Gear you unequip joins the Unequipped category for that many Bags open/close cycles, so swapping equipment is easy to find.")
+	st:Check("Sync category and search across open windows", "syncWindows",
+		"Clicking a category or typing a search in one window applies it to the other open windows (Bank, Guild Bank, other characters) too.")
 	st:Check("Minimap button", "show", nil, function() R.Minimap:Update() end, S().minimap)
 	local reset = W:Button(p, "Reset window position", COL2 - 30, 20, function() R:EachUI(function(w) w:ResetPosition() end) end)
 	st:Place(reset, 20, 8)
@@ -208,6 +215,9 @@ builders.general = function(p)
 	st:Check("Controller navigation in the list", "gamepadNav",
 		"With a controller enabled: D-pad up/down select (left/right change category, or move in the grid), shoulders page, A uses, X cycles the favorite marker, Y marks junk, B clears the selection or closes. Off while typing in search or in combat.",
 		function() R:EachUI(function(w) if w.SyncGamepad then w.SyncGamepad() end end); R:RequestRefresh() end)
+	st:Check("Show controller prompts and focus button", "gamepadHints",
+		"Shows the \"B: Back\" hints on tool surfaces and the \"Focus: Items\" footer button while controller navigation is active. Off: navigation still works, the prompts are hidden.",
+		function() R:EachUI(function(w) if w.SyncGamepad then w.SyncGamepad() end end); R:RequestRefresh(); R:Fire("GAMEPAD_CONTEXT_CHANGED") end)
 	return st
 end
 
@@ -267,6 +277,7 @@ builders.appearance = function(p)
 	st:Check("Combine identical stacks", "combineStacks")
 	st:Check("Favorites always on top", "favoritesFirst")
 	st:Check("New items on top", "newFirst")
+	st:Check("Unequipped items on top", "unequippedFirst", "Items in the automatic Unequipped category are pinned above everything else when sorting.")
 	st:Check("Tint items you can't use", "tintUnusable",
 		"Level, class, armor and weapon proficiency and profession requirements (red text in the item's tooltip).")
 	st:Check("Quest-starter badges", "questBadges")
@@ -530,7 +541,7 @@ builders.about = function(p)
 	st:Place(impB, 20, 4)
 	st:Note("The string covers settings, columns, custom categories, auto-junk rules, keep quantities and context profile mappings. Action history stays local; favorites, junk marks and character caches are not included.")
 	st:Header("Mouse")
-	st:Note("Alt+click item: cycle favorite marker\nAlt+right-click item: toggle junk\nClick a bag icon: show only that bag  ·  right-click: empty it\nDrag items onto empty list space to drop them in a free slot")
+	st:Note("Star column: left-click sets the star mark, middle-click or Ctrl+click clears, right-click picks one of the 8 markers\nAlt+click item: cycle favorite marker\nAlt+right-click item: toggle junk\nClick a bag icon: show only that bag  ·  right-click: empty it\nDrag items onto empty list space to drop them in a free slot")
 	return st
 end
 

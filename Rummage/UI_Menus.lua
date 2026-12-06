@@ -64,7 +64,7 @@ function UI:ShowPresetMenu(anchor)
 			func = function()
 				s.sortKey, s.sortAsc = pr.sortKey, pr.sortAsc
 				s.groupBy, s.viewMode = pr.groupBy, pr.viewMode
-				s.favoritesFirst, s.newFirst = pr.favoritesFirst, pr.newFirst
+				s.favoritesFirst, s.newFirst, s.unequippedFirst = pr.favoritesFirst, pr.newFirst, pr.unequippedFirst
 				UI.offset = 0
 				UI:Layout()
 			end,
@@ -100,7 +100,7 @@ function UI:BuildAllChars(view)
 				link = e.link, id = e.id, count = e.count, bag = e.bag, slot = e.slot,
 				slots = slotsCopy, icon = e.icon, q = e.q, bound = e.bound,
 				info = e.info, name = e.name, lname = e.lname, quality = e.quality,
-				fav = e.fav, new = e.new, acquired = e.acquired, junk = e.junk,
+				fav = e.fav, new = e.new, unequipped = e.unequipped, acquired = e.acquired, junk = e.junk,
 				owner = c.name, foreign = c ~= R.Data.me, vals = {},
 			}
 		end
@@ -444,7 +444,7 @@ function UI:RegisterPopups()
 			R.db.sortPresets[#R.db.sortPresets + 1] = {
 				name = name, sortKey = s.sortKey, sortAsc = s.sortAsc,
 				groupBy = s.groupBy, viewMode = s.viewMode,
-				favoritesFirst = s.favoritesFirst, newFirst = s.newFirst,
+				favoritesFirst = s.favoritesFirst, newFirst = s.newFirst, unequippedFirst = s.unequippedFirst,
 			}
 			R:Print("Preset '" .. name .. "' saved.")
 		end,

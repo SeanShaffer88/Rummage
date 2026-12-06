@@ -69,7 +69,8 @@ function R:WatchGamepadSurface(frame)
   local active = shown(frame) and padEnabled() and R:GamepadForeground() == frame and not R:GamepadPopup() and not R:GamepadTyping() and R.settings and R.settings.gamepadNav
   if frame.EnableGamePadButton then pcall(frame.EnableGamePadButton, frame, active and true or false) end
   if frame.SetPropagateKeyboardInput then pcall(frame.SetPropagateKeyboardInput, frame, true) end
-  hint:SetShown(active and true or false)
+  -- 1.17.0: gamepadHints off hides every "B: Back" prompt while keeping navigation working
+  hint:SetShown(active and R.settings.gamepadHints and true or false)
  end
  frame:HookScript("OnShow", function() surfaceSerial = surfaceSerial + 1; surfaces[frame] = surfaceSerial; R:Fire("GAMEPAD_CONTEXT_CHANGED") end)
  frame:HookScript("OnHide", function() R:Fire("GAMEPAD_CONTEXT_CHANGED") end)

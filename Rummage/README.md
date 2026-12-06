@@ -57,7 +57,7 @@ With a controller enabled, **Focus: Items** cycles Items, Categories and Actions
 | `!term` | NOT |
 
 **Items**
-- Favorites with 8 raid-marker icons (click the star column, or Alt+click an item)
+- Favorites with 8 raid-marker icons. Star column: left-click sets the star, middle-click or Ctrl+click clears, right-click picks any marker; Alt+click an item cycles
 - New-item highlighting and "time since acquired" column
 - Required-level tint for gear you can't use yet; quest-starter badges
 - Cooldown swipes and locked-item dimming
@@ -149,7 +149,7 @@ Drag the left, right or bottom edge to resize the window (up to 4000 x 2400); dr
 
 
 - Left/right-click, drag, Shift/Ctrl-click items exactly like Blizzard bags
-- Alt+click: cycle favorite · Alt+right-click: toggle junk
+- Alt+click: cycle favorite · Alt+right-click: toggle junk · star column: left-click star, middle/Ctrl+click clear, right-click choose
 - Bag icons: click = filter, right-click = empty, drag a bag onto a slot to equip it
 
 ## Install

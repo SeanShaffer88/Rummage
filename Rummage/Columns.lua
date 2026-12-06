@@ -160,17 +160,19 @@ end
 
 -- Comparator for the given column key. Memoized on its inputs so a refresh does not
 -- allocate a new closure each time.
-local cmpKey, cmpAsc, cmpFav, cmpNew, cmpFn
+local cmpKey, cmpAsc, cmpFav, cmpNew, cmpUnq, cmpFn
 function Columns:Comparator(key, asc)
 	local favFirst = R.settings.favoritesFirst
 	local newFirst = R.settings.newFirst
-	if cmpFn and cmpKey == key and cmpAsc == asc and cmpFav == favFirst and cmpNew == newFirst then
+	local unqFirst = R.settings.unequippedFirst
+	if cmpFn and cmpKey == key and cmpAsc == asc and cmpFav == favFirst and cmpNew == newFirst and cmpUnq == unqFirst then
 		return cmpFn
 	end
-	cmpKey, cmpAsc, cmpFav, cmpNew = key, asc, favFirst, newFirst
+	cmpKey, cmpAsc, cmpFav, cmpNew, cmpUnq = key, asc, favFirst, newFirst, unqFirst
 	cmpFn = function(a, b)
 		if favFirst and (a.fav ~= nil) ~= (b.fav ~= nil) then return a.fav ~= nil end
 		if newFirst and (a.new and true or false) ~= (b.new and true or false) then return a.new and true or false end
+		if unqFirst and (a.unequipped and true or false) ~= (b.unequipped and true or false) then return a.unequipped and true or false end
 		local va, vb = Columns:ValueOf(key, a), Columns:ValueOf(key, b)
 		if va ~= vb then
 			if va == nil then return false end

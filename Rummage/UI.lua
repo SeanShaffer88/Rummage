@@ -336,6 +336,18 @@ function UI:CreateHeader()
 		if t ~= UI.search then
 			UI.search = t
 			UI.offset = 0
+			-- 1.17.0: with syncWindows on, the search mirrors into every other open window
+			if R.settings.syncWindows then
+				for _, w in ipairs(R.UIList) do
+					if w ~= UI and w.frame and w.frame:IsShown() and w.searchBox and not w.syncingSearch then
+						w.syncingSearch = true
+						w.search = t
+						w.offset = 0
+						w.searchBox:SetText(t)
+						w.syncingSearch = false
+					end
+				end
+			end
 			R:RequestRefresh()
 		end
 	end)
@@ -1323,6 +1335,17 @@ end
 function UI:SetCategory(id)
 	self.category = id or "all"
 	if R.settings.rememberCategory then R.settings.lastCategory = self.category end
+	-- 1.17.0: with syncWindows on, every other open window (Bank, Guild Bank, alt views)
+	-- follows the same category and search
+	if R.settings.syncWindows then
+		for _, w in ipairs(R.UIList) do
+			if w ~= self and w.frame and w.frame:IsShown() then
+				w.category = self.category
+				w.subfilter = nil
+				w.offset = 0
+			end
+		end
+	end
 end
 
 function UI:FocusSearch()
@@ -1374,6 +1397,7 @@ function UI:OnHide()
 	self.autoOpened = false
 	if SOUNDKIT and SOUNDKIT.IG_BACKPACK_CLOSE then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
 	if R.settings.clearNewOnClose then R.Data:ClearNew() end
+	if self.kind == "bags" then R.Data:TickUnequipped() end
 	self.searchBox:ClearFocus()
 	-- Only the Bank window closes the banker; hiding Bags leaves the bank open.
 	if self.kind == "bank" and R.Data.atBank and R.settings.replaceBank and CloseBankFrame then

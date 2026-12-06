@@ -123,10 +123,19 @@ function UI:CreateGrips()
 			GameTooltip:Show()
 		end)
 		e:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		return e
 	end
-	MakeEdge("RIGHT")
-	MakeEdge("LEFT")
-	MakeEdge("BOTTOM")
+	-- 1.17.0: kept on self so UpdateGrips can hide every drag handle while locked
+	self.edgeHandles = { MakeEdge("RIGHT"), MakeEdge("LEFT"), MakeEdge("BOTTOM") }
+	self:UpdateGrips()
+end
+
+-- 1.17.0: "Lock window position" also hides the corner scale grips and edge handles.
+function UI:UpdateGrips()
+	local locked = R.settings.locked and true or false
+	if self.gripR then self.gripR:SetShown(not locked) end
+	if self.gripL then self.gripL:SetShown(not locked) end
+	for _, e in ipairs(self.edgeHandles or {}) do e:SetShown(not locked) end
 end
 
 -- Cursor-driven; the OnUpdate exists only while a grip is held.
