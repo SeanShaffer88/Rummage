@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.17.0 — 2026-12-06
+
+Player feedback round (tcurse).
+
+**Added**
+- **Favorite markers by mouse** (star column): left-click always sets the star, middle-click
+  or Ctrl+click clears the mark, right-click opens a picker with all 8 raid markers plus
+  Clear. Alt+click on the item still cycles. Tooltips updated.
+- **Unequipped category**: automatic sidebar category (and `#unequipped` keyword) listing gear
+  that just left an equipment slot. The mark survives a configurable number of Bags
+  open/close cycles (General → "Keep unequipped marks for", default 3, 0 = off), so swapping
+  equipment stays findable; re-equipping clears it instantly. New Appearance setting
+  **Unequipped items on top** pins them in the sort (also saved in sort presets).
+- **Sync across open windows**: with General → "Sync category and search across open windows"
+  on (default), clicking a category or typing a search in one window applies it to the other
+  open Bags / Bank / Guild Bank / all-characters windows.
+- **Show controller prompts and focus button** (General): off hides every "B: Back" surface
+  hint and the "Focus: Items" footer button while controller navigation keeps working.
+
+**Changed / fixed**
+- With "Replace Blizzard bank" on, bank transfers (Transfer button, empty bag, restack,
+  reagent deposit, mover) now require the Bank window to be actually open — a closed bank
+  window can no longer receive items even while the banker session is still live in the
+  background. With the replacement off, the session alone decides, as before.
+- "Lock window position" now also hides the corner scale grips and the edge resize handles.
+
+**Verification**
+- 182 offline Lua 5.1 cases pass, including new cases for the marker picker, the Unequipped
+  lifecycle (mark, tick on close, expire, re-equip clear), bank-window gating of transfers,
+  cross-window category/search sync, locked grips and the controller prompt toggle.
+  Live-client behaviour (native right-click deposit on the secure template, real gamepad
+  propagation) remains to be checked in game.
+
 ## 1.16.0 — 2026-12-05
 
 **Added**

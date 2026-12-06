@@ -2,7 +2,7 @@
 -- Syntax:  words AND together, "|" separates OR groups, "!" negates a term or a group,
 --   ( ) group terms, "quoted text" keeps spaces (name:"linen cloth", "of the bear").
 --   plain text        name / type / subtype / slot contains text
---   #keyword          #fav #new #junk #upgrade #bound #boe #bop #gear #consumable
+--   #keyword          #fav #new #unequipped #junk #upgrade #bound #boe #bop #gear #consumable
 --                     #quest #trade #recipe #key #usable #set #pet, plus plugin keywords
 --   field op value    ilvl>20  lvl<=30  count>5  q:rare  q>=uncommon  type:armor
 --                     sub:cloth  slot:head  bag:2  value>1g  ah>50s  tsm>2g  ilvl:10-20
@@ -111,6 +111,7 @@ local KEYWORDS = {
 	fav = function(e) return e.fav ~= nil end,
 	favorite = function(e) return e.fav ~= nil end,
 	new = function(e) return e.new and true or false end,
+	unequipped = function(e) return e.unequipped and true or false end,
 	junk = function(e) return e.junk end,
 	trash = function(e) return e.junk end,
 	upgrade = function(e) return R.Upgrade and R.Upgrade:EntryIsUpgrade(e) or false end,

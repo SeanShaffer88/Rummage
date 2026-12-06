@@ -1985,7 +1985,7 @@ end)
 test("bank confirmation owns direction and source snapshot across window changes", function()
   local env, R = boot()
   local link = env.__addItem(0, 1, 1570, 2)
-  R.Data.atBank = true; R.UI:Open(); env.__settle(2)
+  R.Data.atBank = true; R.UI:Open(); R.BankUI:Open(); env.__settle(2)
   R.UI.entries = { { link = link, bag = 0, slots = { { 0, 1 } } } }
   R.UI:DoTransfer()
   local transfer = env.__popup.args[3]
@@ -2653,7 +2653,7 @@ end)
 
 
 test("chrome sizing measures intrinsic labels instead of feedback from clipped regions", function()
- local env, R = boot(); open(env, R); env.MerchantFrame:Show(); R.Data.atBank = true
+ local env, R = boot(); open(env, R); env.MerchantFrame:Show(); R.Data.atBank = true; R.BankUI:Open(); env.__settle(2)
  R.settings.fontSize = 24; R.Widgets:UpdateFonts()
  local buttons = { R.UI.tabBags, R.UI.tabBank, R.UI.tabGuildToggle, R.UI.allBtn, R.UI.viewBtn, R.UI.presetBtn, R.UI.btnSell, R.UI.btnRestack, R.UI.btnSort, R.UI.btnTransfer }
  for _, b in ipairs(buttons) do
@@ -3507,7 +3507,7 @@ test("reagent deposit classifies trade goods only, skips locked stacks, and pref
   assert(n == 2 and sources[1][1] == 0 and sources[1][2] == 1 and sources[2][2] == 2, "locked stacks and gear are not sources")
   assert(R.Mover:HasReagents())
   assert(not R.Mover:DepositReagents(), "refused away from a banker")
-  R.Data.atBank = true
+  R.Data.atBank = true; R.BankUI:Open(); env.__settle(2)
   local calls = 0; env.DepositReagentBank = function() calls = calls + 1 end
   assert(R.Mover:DepositReagents() == true and calls == 1, "client deposit-all preferred")
   env.DepositReagentBank = nil
@@ -3529,7 +3529,7 @@ test("footer shows Buyback only with a merchant and sale log, Reagents only at a
   assert(not R.UI.btnBuyback:IsShown() and not R.UI.btnReagents:IsShown(), "no merchant and not at a banker")
   env.MerchantFrame.shown = true
   R.db.junkLog = { { id = "sale:1:1", t = 1, link = "[Fadeleaf]", count = 20, value = 400 } }
-  R.Data.atBank = true
+  R.Data.atBank = true; R.BankUI:Open()
   R.UI:Refresh(); env.__settle(2)
   assert(R.UI.btnBuyback:IsShown(), "merchant plus sale log shows Buyback")
   assert(R.UI.btnReagents:IsShown(), "banker plus reagents shows Reagents")
@@ -3688,5 +3688,154 @@ test("fallback item buttons split half on shift-click like the secure template, 
   env.__shift = true
   b2.scripts.OnClick(b2, "LeftButton")
   assert(not env.__split and env.__picked and env.__picked[2] == 2, "shift-click on a single item picks up without splitting")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+---------------------------------------------------------------------------
+-- 1.17.0: player feedback (tcurse) — favorite marks, Unequipped, bank window,
+--         window sync, locked grips, controller prompts
+---------------------------------------------------------------------------
+
+test("favorite marks: left sets star, middle/ctrl clears, right opens an 8-mark menu", function()
+  local env, R = boot()
+  local e = entryFor(env, R, 0, 1, 901, { name = "Heirloom Sword" })
+  R.UI:Open(); env.__settle(2)
+  -- direct API used by the star column
+  R.UI:SetFavorite(e, 1); assert(R.db.favorites[901] == 1)
+  R.UI:SetFavorite(e, 1); assert(R.db.favorites[901] == 1, "left-click is idempotent on the star")
+  R.UI:SetFavorite(e, 5); assert(R.db.favorites[901] == 5)
+  R.UI:SetFavorite(e, nil); assert(R.db.favorites[901] == nil, "clear")
+  R.UI:SetFavorite(e, 99); assert(R.db.favorites[901] == nil, "out-of-range clears")
+  R.UI:CycleFavorite(e); assert(R.db.favorites[901] == 1, "alt-click still cycles from 1")
+  R.UI:CycleFavorite(e); assert(R.db.favorites[901] == 2)
+  -- the picker menu offers all eight markers plus clear, with the current one checked
+  R.UI:SetFavorite(e, 3)
+  local menu
+  R.Widgets.Menu = function(_, _, items) menu = items end
+  R.UI:ShowFavoriteMenu(R.UI.frame, e)
+  assert(#menu == 10, "title + 8 marks + clear")
+  assert(menu[4].checked == true and menu[4].text:find("Mark 3", 1, true), "current mark checked")
+  assert(not menu[2].checked and not menu[10].checked)
+  menu[7].func(); assert(R.db.favorites[901] == 6, "menu picks the exact mark")
+  menu[10].func(); assert(R.db.favorites[901] == nil, "menu clear item")
+  R.Widgets.Menu = nil
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("unequipped: gear leaving a slot joins the category, ticks down on close, clears on re-equip", function()
+  local env, R = boot()
+  open(env, R)
+  R.settings.unequippedCycles = 3
+  local link = env.__addItem(0, 1, 910, 1, { name = "Old Helm", class = 4, equip = "INVTYPE_HEAD", ilvl = 10 })
+  env.__equipped = env.__equipped or {}
+  env.__equipped[1] = link
+  env.__ev("PLAYER_EQUIPMENT_CHANGED", 1); env.__settle(2)
+  assert(R.Data.unequipped[910] == nil, "equipped gear is not unequipped")
+  -- unequip it
+  env.__equipped[1] = nil
+  env.__ev("PLAYER_EQUIPMENT_CHANGED", 1); env.__settle(2)
+  assert(R.Data.unequipped[910] == 3, "unequipped gear is marked for 3 closes")
+  -- category, keyword and entry flag
+  assert(R.Categories:Get("unequipped").filter({ unequipped = true }), "category filter")
+  assert(not R.Categories:Get("unequipped").filter({}), "category excludes equipped")
+  assert(R.Search:Matches("#unequipped", { id = 910, lname = "old helm", unequipped = true }))
+  assert(not R.Search:Matches("#unequipped", { id = 910, lname = "old helm" }))
+  R.Data:ScanInventory()
+  local es = R.Items:Build(R.Data.me, "bags", {})
+  R.Items:Prepare(es[1], R.Data.me, true)
+  assert(es[1].unequipped == true, "entry carries the flag for the current character")
+  -- sort pin
+  R.settings.unequippedFirst = true
+  local cmp = R.Columns:Comparator("name", true)
+  assert(cmp({ id = 1, lname = "a", quality = 1, unequipped = true }, { id = 2, lname = "b", quality = 7 }), "unequipped pinned on top")
+  R.settings.unequippedFirst = false
+  -- open/close cycles burn the mark
+  R.UI:Close(); assert(R.Data.unequipped[910] == 2, "one close burned")
+  R.UI:Open(); R.UI:Close(); assert(R.Data.unequipped[910] == 1)
+  R.UI:Open(); R.UI:Close(); assert(R.Data.unequipped[910] == nil, "mark expired after 3 closes")
+  -- re-equipping clears immediately; cycles=0 disables tracking
+  env.__equipped[1] = link; env.__ev("PLAYER_EQUIPMENT_CHANGED", 1); env.__settle(2)
+  env.__equipped[1] = nil; env.__ev("PLAYER_EQUIPMENT_CHANGED", 1); env.__settle(2)
+  assert(R.Data.unequipped[910] == 3)
+  env.__equipped[1] = link; env.__ev("PLAYER_EQUIPMENT_CHANGED", 1); env.__settle(2)
+  assert(R.Data.unequipped[910] == nil, "re-equipped clears the mark")
+  R.settings.unequippedCycles = 0
+  env.__equipped[1] = nil; env.__ev("PLAYER_EQUIPMENT_CHANGED", 1); env.__settle(2)
+  assert(R.Data.unequipped[910] == nil, "0 cycles = off")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("bank window closed blocks bank transfers; open bank window allows them", function()
+  local env, R = boot()
+  open(env, R)
+  env.__addItem(0, 1, 920, 1, { name = "Copper" })
+  R.Data:ScanInventory()
+  R.Data.atBank = true
+  assert(not R.Data:BankReady(), "session live but Bank window closed: not ready")
+  assert(not R.UI.btnTransfer:IsShown(), "transfer button hidden")
+  R.UI.entries = { { link = "x", bag = 0, slots = { { 0, 1 } } } }
+  R.UI:DoTransfer()
+  assert(not env.__popup, "no transfer prompt without the bank window")
+  R.BankUI:Open(); env.__settle(2)
+  assert(R.Data:BankReady(), "bank window open: ready")
+  R.UI:Refresh(); env.__settle(2)
+  assert(R.UI.btnTransfer:IsShown(), "transfer button shown with the bank window open")
+  R.Data.atBank = false
+  assert(not R.Data:BankReady())
+  R.BankUI:Close()
+  R.settings.replaceBank = false
+  R.Data.atBank = true
+  assert(R.Data:BankReady(), "without replaceBank the session alone decides")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("category and search sync across open windows when syncWindows is on", function()
+  local env, R = boot()
+  open(env, R)
+  R.BankUI:Open(); R.GuildUI:Open(); env.__settle(2)
+  R.UI:SetCategory("fav"); R:RequestRefresh(); env.__settle(2)
+  assert(R.BankUI.category == "fav" and R.GuildUI.category == "fav", "category follows to open windows")
+  R.UI.searchBox:SetText("copper"); R.UI.searchBox.scripts.OnTextChanged(R.UI.searchBox); env.__settle(2)
+  assert(R.BankUI.search == "copper" and R.GuildUI.search == "copper", "search text follows")
+  assert(R.BankUI.searchBox:GetText() == "copper", "other search boxes updated")
+  R.settings.syncWindows = false
+  R.UI:SetCategory("junk"); env.__settle(2)
+  assert(R.BankUI.category == "fav", "sync off: bank window keeps its category")
+  R.UI.searchBox:SetText("ore"); R.UI.searchBox.scripts.OnTextChanged(R.UI.searchBox); env.__settle(2)
+  assert(R.BankUI.search == "copper", "sync off: bank window keeps its search")
+  R.settings.syncWindows = true
+  R.UI:SetCategory("all"); R.UI.searchBox:SetText(""); R.UI.searchBox.scripts.OnTextChanged(R.UI.searchBox); env.__settle(2)
+  assert(R.BankUI.category == "all" and R.BankUI.search == "")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("lock window position hides the scale grips and edge handles", function()
+  local env, R = boot()
+  open(env, R)
+  assert(R.UI.gripR:IsShown() and R.UI.gripL:IsShown(), "grips visible by default")
+  assert(#R.UI.edgeHandles == 3 and R.UI.edgeHandles[1]:IsShown())
+  R.settings.locked = true
+  R.UI:UpdateGrips(); R.BankUI:UpdateGrips(); env.__settle(2)
+  assert(not R.UI.gripR:IsShown() and not R.UI.gripL:IsShown(), "grips hidden when locked")
+  for _, e in ipairs(R.UI.edgeHandles) do assert(not e:IsShown(), "edge handles hidden when locked") end
+  assert(not R.BankUI.gripR:IsShown())
+  R.settings.locked = false
+  R.UI:UpdateGrips(); env.__settle(2)
+  assert(R.UI.gripR:IsShown() and R.UI.edgeHandles[1]:IsShown(), "grips back when unlocked")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("gamepadHints off hides the B: Back prompts and the Focus footer button", function()
+  local env, R = padBoot()
+  open(env, R); env.__settle(2)
+  R.settings.gamepadHints = true
+  R.UI:UpdateFooter(); env.__settle(2)
+  assert(R.UI.btnPadFocus:IsShown(), "focus button shown with hints on and pad enabled")
+  R.settings.gamepadHints = false
+  R.UI:UpdateFooter(); env.__settle(2)
+  assert(not R.UI.btnPadFocus:IsShown(), "focus button hidden with hints off")
+  R.settings.gamepadHints = true
+  R.UI:UpdateFooter(); env.__settle(2)
+  assert(R.UI.btnPadFocus:IsShown(), "focus button back with hints on")
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)

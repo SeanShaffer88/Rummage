@@ -1,10 +1,10 @@
 # Rummage — Features
 
-The feature list for Rummage 1.16.0 for WoW Forever
+The feature list for Rummage 1.17.0 for WoW Forever
 (Interface 16001). For the short version see `README.md`; for
 store-listing copy see `DESCRIPTION.md`.
 
-Version and verification notes reviewed 2026-12-03 against the 1.15.0 source.
+Version and verification notes reviewed 2026-12-06 against the 1.16.0 source.
 Rummage is by Malikor, GPLv3 or later.
 
 ## Category Tools, Kits And Controller Focus
@@ -24,21 +24,21 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 - **List view** (a configurable table) or **grid view** (icons with
   item level, count, favorite, junk, upgrade and quest badges — each
   badge individually toggleable, 1.16.0).
-- Sort by any column; favorites and/or new items pinned on top.
+- Sort by any column; favorites, new and/or unequipped items pinned on top (1.17.0).
 - Show, hide, reorder and resize columns (drag a header edge;
   right-click a header to toggle). Columns include Name, Qty, iLvl, Req,
   Type, Subtype, Slot, Bind, **Exp** (expansion), Vendor, Age, Location and
   Owner — sortable by any of them.
 - Group by category, type, quality or bag, with collapsible group
   headers. Identical stacks can combine into one row.
-- Movable, lockable; opacity control. Drag either bottom corner to scale the whole window (1.4.0); drag the right or bottom edge to resize it. Shift-drag a grip to snap to 75/100/125/150%; a live percent shows while dragging; optional per-view size and scale (1.5.0).
+- Movable, lockable; opacity control. Drag either bottom corner to scale the whole window (1.4.0); drag the right or bottom edge to resize it. Shift-drag a grip to snap to 75/100/125/150%; a live percent shows while dragging; optional per-view size and scale (1.5.0). While "Lock window position" is on, the grips and edge handles are hidden (1.17.0).
 
 ## Finding things
 
-- **Category sidebar** — All, Favorites, New, Equipment,
-  Consumables, Trade Goods, Recipes, Quest Items, Bags & Ammo,
-  Keys, Miscellaneous, Junk — with live counts, plus sub-filter
-  chips per category (e.g. Cloth / Leather / Herb).
+- **Category sidebar** — All, Favorites, New, **Unequipped** (1.17.0),
+  Equipment, Consumables, Trade Goods, Recipes, Quest Items,
+  Bags & Ammo, Keys, Miscellaneous, Junk — with live counts, plus
+  sub-filter chips per category (e.g. Cloth / Leather / Herb).
 - **Custom categories** built from search queries, or by **dragging items
   onto them** (1.10.0); drop an item on **+** to start one. Give
   categories the same section name to group them.
@@ -46,6 +46,9 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
   right or automatically on the outer edge of docked windows.
 - Click a bag icon to show only that bag. The last selected
   category is remembered, even across sessions.
+- **Sync across windows** (1.17.0): with the setting on, the selected
+  category and the search text follow across the open Bags, Bank,
+  Guild Bank and all-characters views.
 - The search box remembers your **last 10 searches** (1.3.0).
 - **Search all characters** (1.3.0): the "All" button beside the
   tabs makes searches run across every character's cached bags and
@@ -68,7 +71,7 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 | `tooltip:"soulbound"`, `tooltip:battle` | tooltip text contains (secret-safe, cached per item) |
 | `count>5`, `bag:2` | stack size / bag number |
 | `value>1g`, `ah>50s`, `tsm>2g`, `pawn>5` | vendor, Auctionator, TSM value; Pawn upgrade % |
-| `#fav #new #junk #upgrade #boe #bop #bound #gear #consumable #quest #trade #recipe #key #usable #set #pet` | keywords (plus any a plugin adds) |
+| `#fav #new #unequipped #junk #upgrade #boe #bop #bound #gear #consumable #quest #trade #recipe #key #usable #set #pet` | keywords (plus any a plugin adds) |
 | `a b` / `a & b` | AND |
 | `a \| b` | OR |
 | `!term`, `!(a \| b)` | NOT |
@@ -77,9 +80,15 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 
 ## Items
 
-- **Favorites** with 8 raid-marker icons (star column, or Alt+click);
+- **Favorites** with 8 raid-marker icons. Star column: left-click sets
+  the star, middle-click or Ctrl+click clears, right-click opens a picker
+  for any of the 8 marks (1.17.0); Alt+click an item still cycles.
   `#pet` finds battle pets. Shift-click (or Shift-drag on fallback buttons)
   splits a stack in half, 1.16.0.
+- **Unequipped** category (1.17.0): gear that leaves an equipment slot is
+  listed automatically, like New, and its mark survives a configurable
+  number of Bags open/close cycles (default 3; setting "Keep unequipped
+  marks for"). Re-equipping clears it instantly; `#unequipped` searches it.
 - New-item highlighting and a "time since acquired" column.
 - Tint for items you can't use (level, class, proficiency; 1.10.0); quest-starter
   badges; cooldown swipes and locked-item dimming.
@@ -122,9 +131,10 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 - **Restack** partial stacks; Blizzard sort when the client
   provides it.
 - **Transfer**: moves everything currently listed (after search
-  and filters) between bags and bank. **Empty a bag** by
-  right-clicking its icon. Drop the cursor item onto empty list
-  space to put it in a free slot. Low-bag-space warning.
+  and filters) between bags and bank — only while the Bank window is
+  open (1.17.0). **Empty a bag** by right-clicking its icon. Drop the
+  cursor item onto empty list space to put it in a free slot.
+  Low-bag-space warning.
 - **Deposit Reagents** (1.16.0): a footer **Reagents** button (or
   `/rum reagents`) moves every reagent in your bags into the reagent
   bank at a banker — the client's own deposit-all when available,
@@ -189,6 +199,8 @@ list), Syndicator (tooltip counts step aside).
 (left/right change category, or move in the grid), shoulders page, A uses the item,
 X cycles the favorite marker, Y marks junk, B clears the selection or closes the window.
 The selected item's tooltip follows. Setting: *Controller navigation in the list*.
+The "B: Back" surface hints and the "Focus: Items" footer button can be hidden while
+keeping navigation working (setting: *Show controller prompts and focus button*, 1.17.0).
 Not yet checked in game.
 
 ## New in 1.9.1

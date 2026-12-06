@@ -22,7 +22,9 @@ local function BankCheck(bags, sources)
 	for _, bag in ipairs(bags) do if API.IsBankBag(bag) then needsBank = true end end
 	for _, src in ipairs(sources or {}) do if API.IsBankBag(src[1]) then needsBank = true end end
 	local session = Mover.bankSession
-	return function() return not needsBank or (R.Data.atBank and session == Mover.bankSession) end
+	-- 1.17.0: BankReady also requires the Bank window to be open when Rummage replaces
+	-- the Blizzard bank, so a closed bank window can never receive items
+	return function() return not needsBank or (R.Data:BankReady() and session == Mover.bankSession) end
 end
 
 local function IsLocked(bag, slot)
@@ -251,7 +253,7 @@ end
 
 function Mover:Restack(view)
 	local bags = (view == "bank") and API.BankBagList or API.InvBagList
-	if view == "bank" and not R.Data.atBank then return R:Print("Visit a banker first.") end
+	if view == "bank" and not R.Data:BankReady() then return R:Print("Visit a banker first.") end
 	self:Start(self:PlanRestack(others(bags)), "restack", function() R:Print("Stacks combined.") end)
 end
 
@@ -261,7 +263,7 @@ function Mover:EmptyBag(bag)
 	for slot = 1, API.GetNumSlots(bag) or 0 do sources[#sources + 1] = { bag, slot } end
 	local targets
 	local isBank = API.IsBankBag(bag)
-	if R.Data.atBank then
+	if R.Data:BankReady() then
 		targets = isBank and others(API.InvBagList) or others(API.BankBagList)
 	else
 		if isBank then return R:Print("Visit a banker first.") end
@@ -413,7 +415,7 @@ end
 
 -- Moves the given entries (all their slots) to the other side (bags <-> bank).
 function Mover:TransferEntries(entries, toBank, session)
-	if not R.Data.atBank or (session and session ~= self.bankSession) then return R:Print("Visit a banker first.") end
+	if not R.Data:BankReady() or (session and session ~= self.bankSession) then return R:Print("Open the bank window to move items to the bank.") end
 	local sources = {}
 	for _, e in ipairs(self:SnapshotEntries(entries)) do
 		for _, src in ipairs(e.slots) do sources[#sources + 1] = src end
@@ -486,7 +488,7 @@ end
 
 function Mover:DepositReagents()
 	if not API.REAGENTBANK then return R:Print("This client has no reagent bank.") end
-	if not R.Data.atBank then return R:Print("Visit a banker first.") end
+	if not R.Data:BankReady() then return R:Print("Open the bank window to deposit reagents.") end
 	if InCombatLockdown() then return R:Print("Can't move items in combat.") end
 	if self:Busy() then return R:Print("Already moving items; please wait.") end
 	if GetCursorInfo() then return R:Print("Put down the cursor item before moving items.") end
@@ -503,5 +505,5 @@ function Mover:DepositReagents()
 	local plan = self:PlanReagentDeposit()
 	if not plan then return R:Print("No reagents in your bags.") end
 	return self:Start(plan, "reagents", function() R:Print("Reagents deposited into the reagent bank.") end,
-		function() return R.Data.atBank end)
+		function() return R.Data:BankReady() end)
 end

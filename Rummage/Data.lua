@@ -13,6 +13,7 @@ R.Data = Data
 
 Data.atBank = false
 Data.newItems = {}
+Data.unequipped = {}   -- 1.17.0: [itemID] = remaining Bags open/close cycles the "unequipped" mark survives
 Data.dirty = {}
 
 ---------------------------------------------------------------------------
@@ -82,7 +83,7 @@ function Data:Init()
 		if API.REAGENTBANK then Data:MarkDirty(API.REAGENTBANK) end
 	end)
 	R:RegisterEvent("BAG_CONTAINER_UPDATE", function() Data:ScanInventory() end)
-	R:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function() Data:ScanEquipped(); Data:MarkDirty("equip") end)
+	R:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function() Data:ScanEquipped(); Data:MarkDirty("equip"); R:RequestRefresh() end)
 	R:RegisterEvent("PLAYER_MONEY", function() Data.me.money = GetMoney(); R:Fire("MONEY_CHANGED") end)
 	R:RegisterEvent("PLAYER_LEVEL_UP", function(_, lvl) Data.me.level = lvl or UnitLevel("player") end)
 	R:RegisterEvent("MAIL_INBOX_UPDATE", function() Data:ScanMail() end)
@@ -215,12 +216,52 @@ function Data:ScanBank()
 end
 
 function Data:ScanEquipped()
+	local old = self.me and self.me.equipped
 	local eq = {}
 	for slot = 1, 19 do
 		local link = GetInventoryItemLink("player", slot)
 		if link then eq[slot] = { l = link, c = 1, i = R.ItemID(link) } end
 	end
+	-- 1.17.0: gear that just left an equipment slot joins the Unequipped category and
+	-- stays there for unequippedCycles Bags open/close cycles (0 = until re-equipped only
+	-- is not tracked). Re-equipping an item clears its mark immediately.
+	local now = {}
+	for _, s in pairs(eq) do if s.i then now[s.i] = true end end
+	local cycles = R.settings.unequippedCycles or 0
+	if cycles > 0 then
+		for _, s in pairs(old or {}) do
+			if s.i and not now[s.i] then self.unequipped[s.i] = cycles end
+		end
+	end
+	for id in pairs(now) do self.unequipped[id] = nil end
 	self.me.equipped = eq
+end
+
+-- One Bags open/close cycle burns one "unequipped" mark (called from the Bags window's OnHide).
+function Data:TickUnequipped()
+	local changed = false
+	for id, n in pairs(self.unequipped) do
+		if n <= 1 then self.unequipped[id] = nil; changed = true
+		else self.unequipped[id] = n - 1; changed = true end
+	end
+	if changed then R:RequestRefresh() end
+	return changed
+end
+
+function Data:ClearUnequipped(itemID)
+	if itemID then self.unequipped[itemID] = nil
+	else wipe(self.unequipped) end
+end
+
+-- 1.17.0: the bank is a valid transfer target only while its window is actually open.
+-- With replaceBank on, closing the Bank window ends the session anyway, but a session
+-- can also be live with the window never shown (auto-open off); in that case Rummage
+-- must not move items to the bank. With replaceBank off the Blizzard bank window is the
+-- bank window and session visibility already agrees, so atBank alone decides.
+function Data:BankReady()
+	if not self.atBank then return false end
+	if R.settings.replaceBank and R.BankUI and R.BankUI.frame then return R.BankUI.frame:IsShown() end
+	return true
 end
 
 function Data:ScanMail()

@@ -394,6 +394,8 @@ R.defaults = {
 	sortAsc = false,
 	favoritesFirst = true,
 	newFirst = false,
+	unequippedFirst = false, -- 1.17.0: pin items in the Unequipped category on top
+	unequippedCycles = 3,    -- 1.17.0: how many Bags open/close cycles an "unequipped" mark survives (0 = off)
 	showSidebar = true,
 	compactSidebar = true,  -- 1.9.1: categories as an icon rail (names in tooltips)
 	categoryColumns = 1,    -- 1.11.0: category bars in the sidebar
@@ -415,6 +417,8 @@ R.defaults = {
 	viewSizes = {},         -- [bags|bank|all] = { w, h, scale }
 	keyboardNav = true,     -- arrows / Enter / Space in the list while the search box is not focused
 	gamepadNav = true,      -- 1.14.0: controller D-pad / A / B / X / Y / shoulders in the list
+	gamepadHints = true,    -- 1.17.0: show the controller "B: Back" hints and the Focus button
+	syncWindows = true,     -- 1.17.0: category and search follow across the open Bags / Bank / Guild windows
 	colorblindCues = false, -- quality shown with a text tag as well as colour
 	staleDays = 14,         -- cached characters not seen for this long are dimmed; 0 = off
 	sellConfirmValue = 0,   -- copper; selling junk worth more than this asks first (0 = off)
@@ -467,6 +471,7 @@ local CLAMP = {
 	scale = { 0.5, 2 }, alpha = { 0.1, 1 }, fontSize = { 6, 24 }, rowHeight = { 14, 40 },
 	gridSize = { 20, 64 }, width = { 400, 4000 }, height = { 300, 2400 }, lowSpaceWarn = { 0, 40 }, mailWarnDays = { 0, 28 },
 	upgradeDuration = { 0, 120 }, staleDays = { 0, 365 }, sellConfirmValue = { 0, 100000000 }, categoryColumns = { 1, 3 },
+	unequippedCycles = { 0, 10 },
 }
 local ENUMS = {
 	viewMode = { list = true, grid = true },
@@ -706,6 +711,7 @@ function R:InitDB()
 			if pr.viewMode ~= "grid" then pr.viewMode = "list" end
 			pr.favoritesFirst = pr.favoritesFirst and true or false
 			pr.newFirst = pr.newFirst and true or false
+			pr.unequippedFirst = pr.unequippedFirst and true or false
 			presets[#presets + 1] = pr
 		end
 	end

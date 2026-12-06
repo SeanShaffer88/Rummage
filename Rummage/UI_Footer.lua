@@ -323,7 +323,7 @@ function UI:UpdateFooter()
 	local merchant = R.Junk.MerchantOpen()
 	local buttons = wipe(self.footerButtons or {})
 	self.footerButtons = buttons
-	local controller = R.settings.gamepadNav and self.GamePadOn and self.GamePadOn()
+	local controller = R.settings.gamepadNav and R.settings.gamepadHints and self.GamePadOn and self.GamePadOn()
 	self.btnPadFocus:SetShown(controller and true or false)
 	if controller then buttons[#buttons + 1] = self.btnPadFocus end
 	self.btnSell:SetShown(interactive and self.view == "bags" and merchant)
@@ -331,7 +331,7 @@ function UI:UpdateFooter()
 	local junkLog = type(R.db.junkLog) == "table" and R.db.junkLog or nil
 	self.btnBuyback:SetShown(interactive and self.view == "bags" and merchant and junkLog ~= nil and #junkLog > 0)
 	if self.btnBuyback:IsShown() then buttons[#buttons + 1] = self.btnBuyback end
-	local canReagent = interactive and self.view == "bags" and R.Data.atBank and API.REAGENTBANK ~= nil and R.Mover:HasReagents()
+	local canReagent = interactive and self.view == "bags" and R.Data:BankReady() and API.REAGENTBANK ~= nil and R.Mover:HasReagents()
 	self.btnReagents:SetShown(canReagent and true or false)
 	if canReagent then buttons[#buttons + 1] = self.btnReagents end
 	self.btnRestack:SetShown(interactive)
@@ -342,7 +342,7 @@ function UI:UpdateFooter()
 	-- mail / trade target (bags only, live): wins over the bank so "To Mail" works at a mailbox
 	local target = interactive and self.view == "bags" and R.Mover:OpenTarget()
 	self.transferTarget = target or nil
-	local canTransfer = target or (self:IsMe() and R.Data.atBank)
+	local canTransfer = target or (self:IsMe() and R.Data:BankReady())
 	self.btnTransfer:SetShown(canTransfer and true or false)
 	if canTransfer then
 		if target then self.btnTransfer:SetLabel(R.Mover.targets[target].label)
@@ -379,7 +379,7 @@ function UI:DoTransfer()
 		end
 		return R.Mover:SendTo(target, entries)
 	end
-	if not R.Data.atBank then return end
+	if not R.Data:BankReady() then return end
 	local entries = {}
 	for _, e in ipairs(self.entries or {}) do
 		if not (API.KEYRING and e.bag == API.KEYRING) then entries[#entries + 1] = e end

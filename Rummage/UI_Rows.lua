@@ -255,9 +255,33 @@ function UI:CycleFavorite(e, clear)
 	R:RequestRefresh()
 end
 
+-- 1.17.0: set an exact marker (1-8), or clear it with nil.
+function UI:SetFavorite(e, mark)
+	local favs = R.db.favorites
+	if mark == nil or mark < 1 or mark > 8 then favs[e.id] = nil
+	else favs[e.id] = floor(mark) end
+	R:RequestRefresh()
+end
+
+-- 1.17.0: right-click on the star column opens a marker picker (8 raid icons + clear).
+function UI:ShowFavoriteMenu(anchor, e)
+	if not e then return end
+	local cur = R.db.favorites[e.id]
+	local items = { { text = e.name or e.link or "Item", isTitle = true } }
+	for i = 1, 8 do
+		items[#items + 1] = {
+			text = "|T" .. FAV_ICON .. i .. ":14|t Mark " .. i,
+			checked = cur == i,
+			func = function() UI:SetFavorite(e, i) end,
+		}
+	end
+	items[#items + 1] = { text = "Clear mark", checked = cur == nil, func = function() UI:SetFavorite(e, nil) end }
+	W:Menu(anchor, items)
+end
+
 local function MakeToggleCell(row, kind)
 	local b = CreateFrame("Button", nil, row)
-	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b:RegisterForClicks("LeftButtonUp", "MiddleButtonUp", "RightButtonUp")
 	b.tex = b:CreateTexture(nil, "ARTWORK")
 	b.tex:SetSize(14, 14)
 	b.tex:SetPoint("CENTER")
@@ -266,7 +290,7 @@ local function MakeToggleCell(row, kind)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		if kind == "fav" then
 			GameTooltip:SetText("Favorite")
-			GameTooltip:AddLine("Left-click: cycle marker (8 icons)\nRight-click: clear\nAlt+click item: cycle", 1, 1, 1)
+			GameTooltip:AddLine("Left-click: set the star mark\nMiddle-click or Ctrl+click: clear\nRight-click: pick a marker\nAlt+click item: cycle marker", 1, 1, 1)
 		else
 			GameTooltip:SetText("Junk")
 			GameTooltip:AddLine("Click: mark / unmark as junk\nAlt+right-click item: toggle", 1, 1, 1)
@@ -277,7 +301,12 @@ local function MakeToggleCell(row, kind)
 	b:SetScript("OnClick", function(self, button)
 		local e = row.entry
 		if not e then return end
-		if kind == "fav" then UI:CycleFavorite(e, button == "RightButton")
+		if kind == "fav" then
+			if button == "RightButton" then return UI:ShowFavoriteMenu(self, e) end
+			if button == "MiddleButton" or (button == "LeftButton" and IsControlKeyDown and IsControlKeyDown()) then
+				return UI:SetFavorite(e, nil)
+			end
+			UI:SetFavorite(e, 1)
 		else R.Junk:Toggle(e) end
 	end)
 	return b
