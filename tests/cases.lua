@@ -903,6 +903,30 @@ test("settings window has one fixed size fitted to the tallest tab; switching ta
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
 
+test("settings window has a left vertical icon tab rail, centered title, and content right of the rail", function()
+  local env, R = boot()
+  R.Options:Show("general")
+  env.__settle(3)
+  local f = R.Options.frame
+  assert(select(1, f.title:GetPoint()) == "TOP", "title is centered in the title bar")
+  local prev
+  for _, t in ipairs({ "general", "appearance", "items", "columns", "categories", "about" }) do
+    local b = R.Options.tabButtons[t]
+    assert(b and b.icon, t .. " tab has an icon")
+    local p, rel, _, x, y = b:GetPoint()
+    if prev then
+      assert(p == "TOPLEFT" and rel == prev and x == 0 and y == -4, t .. " tab stacked below the previous one")
+    else
+      assert(p == "TOPLEFT" and x == 10 and y == -40, "first tab at the top of the rail")
+    end
+    prev = b
+  end
+  local _, _, _, px = R.Options.pages.general:GetPoint()
+  assert(px == 178, "content page starts right of the 170px rail, got " .. tostring(px))
+  assert(R.Options.hint and R.Options.hint:GetText() ~= "", "footer hint text present")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
 ---------------------------------------------------------------------------
 -- 1.9.0: audit fixes
 ---------------------------------------------------------------------------

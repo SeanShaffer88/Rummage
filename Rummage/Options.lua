@@ -9,8 +9,9 @@ local O = {}
 R.Options = O
 
 local W
-local WIDTH, HEIGHT = 680, 600
+local WIDTH, HEIGHT = 900, 600
 local COL2 = 340
+local RAIL_W = 170         -- 1.22.0: left vertical tab rail width
 -- 1.21.0: the window has ONE fixed size, measured once from the tallest tab so every
 -- tab fits on one page (CHROME_H = tab row 66 + bottom margin 28); the scrollbar only
 -- appears if even the tallest tab exceeds the screen cap.
@@ -554,8 +555,12 @@ builders.about = function(p)
 end
 
 local TABS = {
-	{ "general", R.L.tabGeneral }, { "appearance", R.L.tabAppearance }, { "items", R.L.tabItems },
-	{ "columns", R.L.tabColumns }, { "categories", R.L.tabCategories }, { "about", R.L.tabAbout },
+	{ "general", R.L.tabGeneral, "Interface\\\\Icons\\\\INV_Misc_Note_02" },
+	{ "appearance", R.L.tabAppearance, "Interface\\\\Icons\\\\INV_Potion_51" },
+	{ "items", R.L.tabItems, "Interface\\\\Icons\\\\INV_Misc_Coin_02" },
+	{ "columns", R.L.tabColumns, "Interface\\\\Buttons\\\\UI-SortArrow" },
+	{ "categories", R.L.tabCategories, "Interface\\\\Icons\\\\INV_Misc_Bag_07" },
+	{ "about", R.L.tabAbout, "Interface\\\\Icons\\\\INV_Misc_QuestionMark" },
 }
 
 ---------------------------------------------------------------------------
@@ -579,8 +584,10 @@ function O:Create()
 	table.insert(UISpecialFrames, "RummageOptions")
 	self.frame = f
 
+	-- 1.22.0: title centered like a dialog title bar; tabs are a vertical icon rail on
+	-- the left (selected tab highlighted in the accent color), content on the right.
 	f.title = W:Text(f, "title")
-	f.title:SetPoint("TOPLEFT", 14, -12)
+	f.title:SetPoint("TOP", 0, -13)
 	f.title:SetText("|cffd9a441Rummage|r Settings")
 	local close = W:Button(f, "X", 22, 22, function() f:Hide() end)
 	close:SetPoint("TOPRIGHT", -8, -8)
@@ -588,15 +595,23 @@ function O:Create()
 	self.tabButtons = {}
 	local prev
 	for _, t in ipairs(TABS) do
-		local b = W:Button(f, t[2], 80, 22, function() O:Show(t[1]) end)
-		b:FitText(18)
-		if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("TOPLEFT", 10, -38) end
+		local b = W:Button(f, t[2], RAIL_W - 20, 24, function() O:Show(t[1]) end)
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetSize(16, 16)
+		b.icon:SetPoint("LEFT", 8, 0)
+		b.icon:SetTexture(t[3])
+		if b.text then b.text:ClearAllPoints(); b.text:SetPoint("LEFT", b.icon, "RIGHT", 8, 0) end
+		if prev then b:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -4) else b:SetPoint("TOPLEFT", 10, -40) end
 		prev = b
 		self.tabButtons[t[1]] = b
 	end
 	self.reloadNote = W:Text(f, "small")
 	self.reloadNote:SetPoint("BOTTOMRIGHT", -14, 10)
 	self.reloadNote:SetTextColor(1, 0.4, 0.4)
+	self.hint = W:Text(f, "small")
+	self.hint:SetPoint("BOTTOMLEFT", 14, 10)
+	self.hint:SetTextColor(0.6, 0.6, 0.6)
+	self.hint:SetText("Customize how Rummage works and looks in game.")
 	self.pages = {}
 end
 
@@ -653,10 +668,10 @@ function O:BuildPage(tab)
 	-- Each tab is a scroll frame: the window is sized once to the tallest tab (1.21.0),
 	-- so normally nothing scrolls; the scrollbar only appears past the screen cap.
 	local page = CreateFrame("ScrollFrame", nil, self.frame)
-	page:SetPoint("TOPLEFT", 4, -66)
+	page:SetPoint("TOPLEFT", RAIL_W + 8, -66)
 	page:SetPoint("BOTTOMRIGHT", -4, 28)
 	local content = CreateFrame("Frame", nil, page)
-	content:SetSize(WIDTH - 24, 10)
+	content:SetSize(WIDTH - RAIL_W - 24, 10)
 	page:SetScrollChild(content)
 	page:EnableMouseWheel(true)
 	page:SetScript("OnMouseWheel", function(sf, delta)

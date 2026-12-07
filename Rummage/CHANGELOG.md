@@ -4,6 +4,11 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.22.0 — 2026-12-07
+
+**Improved**
+- **The Settings window got a redesign**: the tabs are now a vertical list with icons on the **left side** of the window (the active tab is highlighted in the theme's accent color), the title is centered in the title bar, and the options sit in the wide area on the right with a hint line at the bottom. The window still keeps one fixed size that fits the tallest tab, so nothing scrolls or gets cut off.
+
 ## 1.21.0 — 2026-12-07
 
 **Improved**
