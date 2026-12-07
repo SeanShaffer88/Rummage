@@ -31,7 +31,7 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
   Owner — sortable by any of them.
 - Group by category, type, quality or bag, with collapsible group
   headers. Identical stacks can combine into one row.
-- Movable, lockable; opacity control. Drag either bottom corner to scale the whole window (1.4.0); drag the right or bottom edge to resize it. Shift-drag a grip to snap to 75/100/125/150%; a live percent shows while dragging; optional per-view size and scale (1.5.0). While "Lock window position" is on, the grips and edge handles are hidden (1.17.0).
+- Movable, lockable; opacity control. Drag the header or the empty space under the item list to move the window (1.19.0). Drag either bottom corner to scale the whole window (1.4.0); drag the right or bottom edge to resize it. Shift-drag a grip to snap to 75/100/125/150%; a live percent shows while dragging; optional per-view size and scale (1.5.0). While "Lock window position" is on, the grips and edge handles are hidden (1.17.0).
 
 ## Finding things
 
@@ -187,7 +187,8 @@ and NDui themes read the installed suite's live colors and fonts;
 Minimal Dark, Parchment and Classic Tooltip extras. **Auto** picks
 the matching theme when a suite is installed. Fonts: theme
 default, built-in WoW fonts, or any LibSharedMedia font, with an
-optional class-colored accent.
+optional class-colored accent. Text size: *Font size* slider, or
+Ctrl + scroll wheel over the window (1.19.0).
 
 ## Integrations (all optional, auto-detected)
 
