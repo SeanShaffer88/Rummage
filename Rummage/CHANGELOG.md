@@ -4,6 +4,16 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.27.0 — 2026-12-07
+
+**Fixed**
+- **The list watermark never appeared**: it pointed at a texture path that does not exist (`Textures/Icon` instead of `Media/Icon`), and its show condition was almost never met. It now uses the real icon, appears centred in the empty space under the rows, and only when there is a real gap.
+- The footer's **View total** now uses coin icons too, matching the money display.
+- Category count badges on the icon rail are a little larger and darker, so the numbers are easier to read.
+
+**Docs**
+- README gallery refreshed with 1.26.0 screenshots: the main window in Midnight Bronze, a blue theme and Minimal Dark, plus Settings (General, Appearance, Items & Junk, Columns).
+
 ## 1.26.0 — 2026-12-07
 
 **Fixed**

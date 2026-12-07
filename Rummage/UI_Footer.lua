@@ -332,7 +332,7 @@ function UI:UpdateFooter()
 			if junkSum > 0 then totText = totText .. " · " .. R.L.junkTotal .. " " .. R.FormatMoney(junkSum, true) end
 		end
 	end
-	self.totalText:SetText(totText)
+	self.totalText:SetText(IconMoney(totText))
 	self.currencyText:SetText((R.settings.showCurrencies and self.kind == "bags") and R.Data:CurrencyText(c) or "")
 
 	local interactive = self:Interactive() and not self.searchAllActive

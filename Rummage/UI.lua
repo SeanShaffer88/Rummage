@@ -456,10 +456,9 @@ function UI:CreateContent()
 	-- 1.26.0 extras: faint watermark in the empty space under a short list, and a
 	-- capacity strip along the list's bottom edge (filled in UpdateFooter).
 	local wm = list:CreateTexture(nil, "BACKGROUND")
-	wm:SetTexture("Interface\\AddOns\\Rummage\\Textures\\Icon")
+	wm:SetTexture("Interface\\AddOns\\Rummage\\Media\\Icon")
 	wm:SetSize(150, 150)
-	wm:SetPoint("CENTER", 0, -10)
-	wm:SetAlpha(0.05)
+	wm:SetAlpha(0.06)
 	wm:Hide()
 	self.listWatermark = wm
 	local meter = CreateFrame("Frame", nil, content)
@@ -1324,8 +1323,16 @@ function UI:Render()
 	self.emptyText:SetText(text)
 	self.emptyText:SetShown(text ~= "")
 	if self.listWatermark then
+		-- Show the watermark centred in the empty space under the rows, when there
+		-- is a real gap (1.26.0 used the wrong texture path and a threshold the
+		-- rows almost never met, so it never appeared in SEAN's screenshots).
 		local lh = self.list and self.list:GetHeight() or 0
-		self.listWatermark:SetShown(lh > 0 and (#display * self:RowHeight()) < lh * 0.6)
+		local gap = lh - #display * self:RowHeight()
+		if lh > 0 and gap >= 110 then
+			self.listWatermark:ClearAllPoints()
+			self.listWatermark:SetPoint("CENTER", self.list, "BOTTOM", 0, gap / 2)
+			self.listWatermark:Show()
+		else self.listWatermark:Hide() end
 	end
 end
 

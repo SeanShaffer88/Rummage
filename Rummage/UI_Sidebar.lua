@@ -162,7 +162,7 @@ function UI:UpdateSidebar()
 			b.count = W:Text(b, "small")
 			b.count:SetPoint("RIGHT", -6, 0)
 			b.countBG = b:CreateTexture(nil, "BACKGROUND")
-			b.countBG:SetColorTexture(0, 0, 0, 0.7)
+			b.countBG:SetColorTexture(0, 0, 0, 0.88)
 			b.countBG:Hide()
 			b:SetScript("OnClick", function(self, button)
 				if CursorHasItem and CursorHasItem() then return UI:DropOnCategory(self.cat) end
@@ -235,7 +235,7 @@ function UI:UpdateSidebar()
 		-- Count badge: dark pill with accent text on the icon rail; plain dim text labelled.
 		if compact and n > 0 then
 			b.countBG:SetPoint("BOTTOMRIGHT", 0, 0)
-			b.countBG:SetSize(W:MeasureText(b.count) + 6, 12)
+			b.countBG:SetSize(W:MeasureText(b.count) + 8, 13)
 			b.countBG:Show()
 			b.count:SetTextColor(skin.accent[1], skin.accent[2], skin.accent[3])
 		else
