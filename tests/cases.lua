@@ -882,6 +882,20 @@ test("settings window: every tab builds inside a scroll frame without errors", f
   assert(not env.__errors, "errors: " .. tostring(env.__errors and env.__errors[1]))
 end)
 
+test("settings window re-fits its height to the visible tab so nothing needs scrolling", function()
+  local env, R = boot()
+  R.Options:Show("general")
+  local f = R.Options.frame
+  for _, tab in ipairs({ "general", "appearance", "items", "columns", "categories", "about" }) do
+    R.Options:Show(tab)
+    local page = R.Options.pages[tab]
+    local ch = page.content:GetHeight()
+    local expected = math.max(300, math.min(860, ch + 94))
+    assert(f:GetHeight() == expected, tab .. ": window height " .. tostring(f:GetHeight()) .. " != " .. expected)
+  end
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
 ---------------------------------------------------------------------------
 -- 1.9.0: audit fixes
 ---------------------------------------------------------------------------
