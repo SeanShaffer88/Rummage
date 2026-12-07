@@ -421,6 +421,13 @@ function UI:CreateContent()
 	end)
 	list:SetScript("OnReceiveDrag", function() UI:DropCursorItem() end)
 	list:SetScript("OnMouseUp", function() UI:DropCursorItem() end)
+	-- 1.19.0: empty space under the rows drags the window (rows keep their own clicks;
+	-- a held cursor item is an item drag, not a window drag)
+	list:RegisterForDrag("LeftButton")
+	list:SetScript("OnDragStart", function()
+		if not R.settings.locked and not (CursorHasItem and CursorHasItem()) then f:StartMoving() end
+	end)
+	list:SetScript("OnDragStop", function() f:StopMovingOrSizing(); UI:SavePosition() end)
 	-- Layout() measures the list right after re-anchoring it, before the new anchors
 	-- resolve, so the width it sees can be stale (or 0 on first show). Recompute the
 	-- columns once the list's real width is known, or Name stays at its minimum.

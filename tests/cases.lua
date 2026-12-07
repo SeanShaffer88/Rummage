@@ -3823,6 +3823,25 @@ test("unequipped: swap-arrow sidebar icon and amber edge bar on the item row", f
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
 
+test("window drags from empty list space, but not when locked or carrying an item", function()
+  local env, R = boot()
+  open(env, R)
+  local list = R.UI.list
+  assert(list.scripts.OnDragStart and list.scripts.OnDragStop, "empty list area is drag-registered")
+  list.scripts.OnDragStart(list)
+  assert(R.UI.frame.moving == true, "empty-area drag starts moving the window")
+  list.scripts.OnDragStop(list)
+  assert(R.UI.frame.moving == nil, "drag stop ends the move")
+  R.settings.locked = true
+  list.scripts.OnDragStart(list)
+  assert(R.UI.frame.moving == nil, "locked window does not move")
+  R.settings.locked = false
+  env.CursorHasItem = function() return true end
+  list.scripts.OnDragStart(list)
+  assert(R.UI.frame.moving == nil, "carrying an item is an item drag, not a window drag")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
 test("bank window closed blocks bank transfers; open bank window allows them", function()
   local env, R = boot()
   open(env, R)

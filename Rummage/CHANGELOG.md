@@ -4,6 +4,11 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.19.0 — 2026-12-07
+
+**New**
+- **Drag the window by its empty space**: click and drag anywhere in the empty area under the item list (or grid) to move the window — no need to grab the header. Locked windows stay put, and dragging while holding an item still moves the item, not the window.
+
 ## 1.18.0 — 2026-12-06
 
 Follow-up from player feedback (tcurse).
