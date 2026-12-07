@@ -1,10 +1,10 @@
 # Rummage — Features
 
-The feature list for Rummage 1.17.0 for WoW Forever
+The feature list for Rummage 1.18.0 for WoW Forever
 (Interface 16001). For the short version see `README.md`; for
 store-listing copy see `DESCRIPTION.md`.
 
-Version and verification notes reviewed 2026-12-06 against the 1.16.0 source.
+Version and verification notes reviewed 2026-12-07 against the 1.17.0 source.
 Rummage is by Malikor, GPLv3 or later.
 
 ## Category Tools, Kits And Controller Focus
@@ -24,7 +24,8 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 - **List view** (a configurable table) or **grid view** (icons with
   item level, count, favorite, junk, upgrade and quest badges — each
   badge individually toggleable, 1.16.0).
-- Sort by any column; favorites, new and/or unequipped items pinned on top (1.17.0).
+- Sort by any column (middle-click a header to cycle the grouping, 1.18.0); favorites, new and/or unequipped items pinned on top (1.17.0).
+- Rarity-tinted icon borders in list and grid are each toggleable (1.18.0); the item name keeps its rarity color either way.
 - Show, hide, reorder and resize columns (drag a header edge;
   right-click a header to toggle). Columns include Name, Qty, iLvl, Req,
   Type, Subtype, Slot, Bind, **Exp** (expansion), Vendor, Age, Location and
@@ -48,7 +49,8 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
   category is remembered, even across sessions.
 - **Sync across windows** (1.17.0): with the setting on, the selected
   category and the search text follow across the open Bags, Bank,
-  Guild Bank and all-characters views.
+  Guild Bank and all-characters views — and closing the main Bags window
+  closes the other windows too (1.18.0). Footer bag icon strip optional (1.18.0).
 - The search box remembers your **last 10 searches** (1.3.0).
 - **Search all characters** (1.3.0): the "All" button beside the
   tabs makes searches run across every character's cached bags and
@@ -81,8 +83,8 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
 ## Items
 
 - **Favorites** with 8 raid-marker icons. Star column: left-click sets
-  the star, middle-click or Ctrl+click clears, right-click opens a picker
-  for any of the 8 marks (1.17.0); Alt+click an item still cycles.
+  the star, middle-click or Ctrl+click clears, right-click opens a grid
+  picker with the 8 marks and a Clear line (1.17.0/1.18.0); Alt+click an item still cycles.
   `#pet` finds battle pets. Shift-click (or Shift-drag on fallback buttons)
   splits a stack in half, 1.16.0.
 - **Unequipped** category (1.17.0): gear that leaves an equipment slot is

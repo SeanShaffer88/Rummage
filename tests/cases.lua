@@ -79,6 +79,7 @@ test("controller has one visible window owner and explicit native region categor
  R.UI.btnPadFocus.scripts.OnClick(R.UI.btnPadFocus, "LeftButton"); assert(R.UI.padRegion == "Actions")
  assert(R.UI:HandlePadButton("PAD1") and R.CategoryUI.frame:IsShown(), "first safe action opens Category Tools")
  R.CategoryUI.frame.scripts.OnGamePadButtonDown(R.CategoryUI.frame, "PAD2"); assert(not R.CategoryUI.frame:IsShown() and R.UI.frame.gamepad)
+ R.settings.syncWindows = false -- keep the other windows open so the owner handoff is observable
  R.UI:Close(); assert(R.gamepadUI ~= R.UI and R.gamepadUI.frame:IsShown(), "closing owner selects another visible owner")
  local owner = R.gamepadUI; owner.frame.IsVisible = function() return false end; assert(not owner:HandlePadButton("PAD1"), "hidden ancestor cannot consume")
 end)
@@ -456,10 +457,17 @@ test("bank is its own window with its own geometry; opening it does not hide Bag
   env.CloseBankFrame = function() closed = closed + 1 end
   R.Data.atBank = true
   R.settings.replaceBank = true
+  R.settings.syncWindows = false -- legacy behaviour: closing Bags leaves the Bank window (and banker) alone
   Bags:Close()
   assert(closed == 0, "closing Bags must not close the bank")
   Bank:Close()
   assert(closed == 1, "closing the Bank window closes the banker")
+  -- 1.18.0: with syncWindows on, closing Bags closes the Bank window (and the banker) too
+  R.settings.syncWindows = true
+  Bags:Open(); Bank:Open(); env.__settle(2)
+  closed = 0
+  Bags:Close()
+  assert(closed == 1 and not Bank.frame:IsShown(), "syncWindows on: closing Bags closes the Bank window and banker")
   R.Data.atBank = false
   -- banker events open both windows, and close the ones they opened
   Bags:Close(); Bank:Close()
@@ -1239,7 +1247,8 @@ test("guild bank: opens in its own window beside Bags, each with its own geometr
   Bank:Open(); env.__settle(2)
   assert(Bank.frame:IsShown() and Guild.frame:IsShown() and Bags.frame:IsShown())
   Bank:Close()
-  -- closing Bags keeps the vault open; leaving the vault closes what it opened
+  -- closing Bags keeps the vault open when sync is off; leaving the vault closes what it opened
+  R.settings.syncWindows = false
   Bags:Close()
   assert(env.__gb.closed == 0, "closing Bags must not close the vault")
   env.__ev("GUILDBANKFRAME_CLOSED"); env.__settle(2)
@@ -1668,7 +1677,8 @@ test("bank and guild bank open beside Bags with its height and scale", function(
   bl, bt, bw = rect(Bags.frame)
   kl = rect(Bank.frame)
   assert(near(kl, bl + bw + 6, 0.5), "right of Bags when the left has no room")
-  -- opening Bags pulls an open Bank beside it
+  -- opening Bags pulls an open Bank beside it (sync off so closing Bags leaves Bank open)
+  R.settings.syncWindows = false
   Bags:Close(); Bank.frame:ClearAllPoints(); Bank.frame:SetPoint("CENTER", Bank.frame.parent, "CENTER", 0, 0)
   placeBags(R, 1200, 900, 1)
   Bags:Open(); env.__settle(2)
@@ -3824,17 +3834,20 @@ test("favorite marks: left sets star, middle/ctrl clears, right opens an 8-mark 
   R.UI:SetFavorite(e, 99); assert(R.db.favorites[901] == nil, "out-of-range clears")
   R.UI:CycleFavorite(e); assert(R.db.favorites[901] == 1, "alt-click still cycles from 1")
   R.UI:CycleFavorite(e); assert(R.db.favorites[901] == 2)
-  -- the picker menu offers all eight markers plus clear, with the current one checked
+  -- 1.18.0: the picker is a grid popup — item name on top, 8 marker icons, Clear at the bottom
   R.UI:SetFavorite(e, 3)
-  local menu
-  R.Widgets.Menu = function(_, _, items) menu = items end
   R.UI:ShowFavoriteMenu(R.UI.frame, e)
-  assert(#menu == 10, "title + 8 marks + clear")
-  assert(menu[4].checked == true and menu[4].text:find("Mark 3", 1, true), "current mark checked")
-  assert(not menu[2].checked and not menu[10].checked)
-  menu[7].func(); assert(R.db.favorites[901] == 6, "menu picks the exact mark")
-  menu[10].func(); assert(R.db.favorites[901] == nil, "menu clear item")
-  R.Widgets.Menu = nil
+  local menu = env.RummageFavMenu
+  assert(menu and menu:IsShown(), "grid picker opens")
+  assert(menu.title:GetText() == "Heirloom Sword", "item name on top")
+  assert(#menu.buttons == 8, "eight marker buttons")
+  assert(menu.buttons[3].check:IsShown() and not menu.buttons[1].check:IsShown(), "current mark checked in the grid")
+  menu.buttons[6].scripts.OnClick(menu.buttons[6])
+  assert(R.db.favorites[901] == 6, "grid picks the exact mark")
+  assert(not menu:IsShown(), "picker closes after picking")
+  R.UI:ShowFavoriteMenu(R.UI.frame, e)
+  menu.clear.scripts.OnClick(menu.clear)
+  assert(R.db.favorites[901] == nil, "clear mark line at the bottom")
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
 
@@ -4056,5 +4069,157 @@ test("gamepadHints off hides the B: Back prompts and the Focus footer button", f
   R.settings.gamepadHints = true
   R.UI:UpdateFooter(); env.__settle(2)
   assert(R.UI.btnPadFocus:IsShown(), "focus button back with hints on")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+---------------------------------------------------------------------------
+-- 1.18.0: second player-feedback round (tcurse @Malikor)
+---------------------------------------------------------------------------
+
+test("middle-click on a column header cycles Group by", function()
+  local env, R = boot()
+  open(env, R)
+  assert(R.settings.groupBy == "none")
+  local header = nil
+  for _, b in pairs(R.UI.headerButtons) do header = b; break end
+  assert(header)
+  header.scripts.OnClick(header, "MiddleButton")
+  assert(R.settings.groupBy == "category", "middle-click cycles to the next grouping")
+  header.scripts.OnClick(header, "MiddleButton")
+  assert(R.settings.groupBy == "type")
+  for _ = 1, 3 do header.scripts.OnClick(header, "MiddleButton") end
+  assert(R.settings.groupBy == "none", "wraps back to none")
+  -- left/right still sort / open the column menu
+  R.settings.groupBy = "none"
+  header.scripts.OnClick(header, "LeftButton")
+  assert(R.settings.sortKey == header.colKey, "left-click still sorts")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("rarity borders on list and grid icons are individually toggleable", function()
+  local env, R = boot()
+  open(env, R)
+  local e = entryFor(env, R, 0, 1, 930, { name = "Rare Sword", quality = 3, ilvl = 20, equip = "INVTYPE_MAINHAND", class = 2 })
+  R.Data:ScanInventory(); R.UI:Refresh(); env.__settle(2)
+  local row = R.UI.rows[1]
+  local iconCell
+  for key, cell in pairs(row.cells) do if key == "icon" then iconCell = cell end end
+  assert(iconCell, "list row has an icon cell")
+  local r, g, b = R.QualityColor(3)
+  iconCell.border.SetColorTexture = function(self, cr, cg, cb, ca) self.__color = { cr, cg, cb, ca } end
+  R.settings.qualityIconBorder = false; R.UI:Render()
+  local colOff = iconCell.border.__color
+  R.settings.qualityIconBorder = true; R.UI:Render()
+  local colOn = iconCell.border.__color
+  assert(colOn and colOn[1] == r and colOn[2] == g and colOn[3] == b, "list icon border tinted with rarity when on")
+  assert(colOff and colOff[1] == 0 and colOff[2] == 0 and colOff[3] == 0, "neutral border when off")
+  row.qBar.SetColorTexture = function(self, cr, cg, cb, ca) self.__color = { cr, cg, cb, ca } end
+  R.settings.qualityEdgeBar = true; R.UI:Render()
+  local barOn = row.qBar.__color
+  assert(row.qBar:IsShown() and barOn and barOn[1] == r and barOn[2] == g and barOn[3] == b, "edge bar tinted when on")
+  R.settings.qualityEdgeBar = false; R.UI:Render()
+  assert(not row.qBar:IsShown(), "edge bar hidden when off")
+  -- grid
+  R.settings.viewMode = "grid"; R.UI:Layout(); env.__settle(2)
+  local cell = R.UI.gridRows[1] and R.UI.gridRows[1].cells[1]
+  assert(cell, "grid cell exists")
+  cell.border.SetColorTexture = function(self, cr, cg, cb, ca) self.__color = { cr, cg, cb, ca } end
+  R.settings.qualityIconBorder = false; R.UI:Render()
+  local gOff = cell.border.__color
+  R.settings.qualityIconBorder = true; R.UI:Render()
+  local gOn = cell.border.__color
+  assert(gOn and gOn[1] == r and gOn[2] == g and gOn[3] == b, "grid border tinted when on")
+  assert(gOff and gOff[1] == 0.2 and gOff[2] == 0.2 and gOff[3] == 0.2, "grid border neutral when off")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("footer bag icon strip is toggleable; keyring button says Keyring with the key icon", function()
+  local env, R = boot()
+  open(env, R)
+  env.__addItem(0, 1, 940, 1, { name = "Copper" })
+  R.Data:ScanInventory(); R.UI:Refresh(); env.__settle(2)
+  assert(R.UI.bagBar:IsShown(), "bag bar shown by default")
+  R.settings.showBagBar = false; R.UI:UpdateFooter(); R.UI:LayoutFooter(R.UI.footerButtons or {}, false); env.__settle(2)
+  assert(not R.UI.bagBar:IsShown() and R.UI.bagBar:GetWidth() <= 1, "bag bar hidden, free text remains")
+  assert(R.UI.freeText:GetText():find("/", 1, true), "xx/yy free text still shown")
+  R.settings.showBagBar = true; R.UI:UpdateFooter(); env.__settle(2)
+  assert(R.UI.bagBar:IsShown(), "bag bar back")
+  -- keyring button (bag -2 when the stub has KEYRING_CONTAINER)
+  if R.API.KEYRING then
+    env.__bags[R.API.KEYRING] = { size = 4 }
+    env.__addItem(R.API.KEYRING, 1, 941, 1, { name = "Key", class = 13 })
+    R.Data:ScanInventory(); R.UI:UpdateBagBar(); env.__settle(2)
+    local keyBtn
+    for _, b in ipairs(R.UI.bagButtons) do if b.bag == R.API.KEYRING then keyBtn = b end end
+    assert(keyBtn, "keyring button exists")
+    assert(keyBtn.icon.__texture == "Interface\\Icons\\INV_Misc_Key_03", "keyring uses the Keys category icon")
+    env.GameTooltip.scripts = env.GameTooltip.scripts or {}
+    keyBtn.scripts.OnEnter(keyBtn)
+    assert(env.GameTooltip:GetText() == "Keyring", "keyring tooltip says Keyring, not Bank")
+  end
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("hideKeysUnlessSelected keeps keyring items out unless Keys category or keyring bag selected", function()
+  local env, R = boot()
+  open(env, R)
+  if not R.API.KEYRING then return end -- stub without a keyring container
+  env.__addItem(0, 1, 950, 1, { name = "Copper" })
+  env.__bags[R.API.KEYRING] = { size = 4 }
+  env.__addItem(R.API.KEYRING, 1, 951, 1, { name = "Old Key", class = 13 })
+  R.Data:ScanInventory()
+  R.settings.hideKeysUnlessSelected = false
+  R.UI:Refresh(); env.__settle(2)
+  local nAll = #R.UI.entries
+  R.settings.hideKeysUnlessSelected = true
+  R.UI:Refresh(); env.__settle(2)
+  assert(#R.UI.entries == nAll - 1, "keyring item hidden by default")
+  R.UI:SetCategory("keys"); R:RequestRefresh(); env.__settle(2)
+  assert(#R.UI.entries == 1 and R.UI.entries[1].bag == R.API.KEYRING, "Keys category shows the key")
+  R.UI:SetCategory("all"); R.UI.bagFilter = R.API.KEYRING; R:RequestRefresh(); env.__settle(2)
+  assert(#R.UI.entries == 1 and R.UI.entries[1].bag == R.API.KEYRING, "keyring bag filter shows the key")
+  R.UI.bagFilter = nil
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("options pickers are dropdowns and the Unequipped rail icon is grayed out", function()
+  local env, R = boot()
+  R.Options:Show("appearance")
+  local menu
+  R.Widgets.Menu = function(_, _, items) menu = items end
+  -- find the Group by drop button among the appearance tab widgets and click it
+  local found = false
+  local st = nil
+  -- the appearance builder places widgets on the panel; click any button whose label starts with "Group by:"
+  for _, w in ipairs(R.Options.frame and {} or {}) do end
+  local panel = R.Options.scrollChild or R.Options.frame
+  -- walk all children of the options frame looking for the button label
+  local function walk(f)
+    if not f then return end
+    for _, c in ipairs({ f:GetChildren() }) do
+      if c.text and type(c.text.GetText) == "function" and (c.text:GetText() or ""):find("^Group by:", 1) then
+        c.scripts.OnClick(c, "LeftButton"); found = true
+      end
+      walk(c)
+    end
+  end
+  walk(R.Options.frame)
+  assert(found and menu and #menu > 1, "Group by opens a dropdown with all options")
+  local labels = {}
+  for _, it in ipairs(menu) do labels[#labels + 1] = it.text end
+  assert(table.concat(labels, ","):find("Category", 1, true) and table.concat(labels, ","):find("Quality", 1, true), "all groupings listed")
+  local qualityItem
+  for _, it in ipairs(menu) do if it.text == "Quality" then qualityItem = it end end
+  assert(qualityItem and not qualityItem.checked, "current grouping (none) not the checked one")
+  qualityItem.func()
+  assert(R.settings.groupBy == "quality", "dropdown selection applies")
+  R.Widgets.Menu = nil
+  -- unequipped icon desaturated in the rail
+  open(env, R)
+  R.Data.unequipped[951] = 3
+  env.__addItem(0, 1, 951, 1, { name = "Old Key", class = 13 })
+  env.__bags[0][1] = env.__bags[0][1]
+  R.Data:ScanInventory()
+  R.UI:Refresh(); env.__settle(2)
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)

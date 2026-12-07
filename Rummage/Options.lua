@@ -131,14 +131,23 @@ local function Stacker(parent)
 		end, fmt, COL2 - 16)
 		return self:Place(s, 34, 6)
 	end
-	function st:CycleButton(labelFn, onClick, tip)
-		local b = W:Button(parent, "", COL2 - 30, 20, function(btn, mouse)
-			onClick(mouse == "RightButton" and -1 or 1)
-			btn:SetLabel(labelFn())
+	-- 1.18.0: option pickers are dropdowns (click opens the full list, current checked)
+	-- instead of left-click next / right-click previous.
+	function st:DropButton(labelFn, itemsFn, get, set, tip)
+		local b
+		b = W:Button(parent, "", COL2 - 30, 20, function(btn)
+			local items = { { text = tip or labelFn(), isTitle = true } }
+			for _, it in ipairs(itemsFn()) do
+				items[#items + 1] = {
+					text = it.label, checked = it.v == get(),
+					func = function() set(it.v); b:SetLabel(labelFn()) end,
+				}
+			end
+			W:Menu(btn, items)
 		end)
 		b:SetLabel(labelFn())
 		b.Update = function(self) self:SetLabel(labelFn()) end
-		if tip then W:SetTooltip(b, tip, "Click: next  ·  Right-click: previous") end
+		if tip then W:SetTooltip(b, tip, "Click: choose from the list") end
 		return self:Place(b, 20, 6)
 	end
 	function st:Note(text, wide)
@@ -193,6 +202,8 @@ builders.general = function(p)
 	st:Check("Sync category and search across open windows", "syncWindows",
 		"Clicking a category or typing a search in one window applies it to the other open windows (Bank, Guild Bank, other characters) too.")
 	st:Check("Minimap button", "show", nil, function() R.Minimap:Update() end, S().minimap)
+	st:Check("Show the bag icons and \"xx/yy free\" in the footer", "showBagBar",
+		"The footer strip of bag icons. Off: only the \"xx/yy free\" text remains, and it turns red when bags are nearly full (Low bag space warning).", function() R:RequestRefresh() end)
 	local reset = W:Button(p, "Reset window position", COL2 - 30, 20, function() R:EachUI(function(w) w:ResetPosition() end) end)
 	st:Place(reset, 20, 8)
 
@@ -204,6 +215,23 @@ builders.general = function(p)
 		"Routes Toggle Backpack and Toggle Bag 1-5 keys (e.g. B, F8-F12) here too.",
 		function() R.Hooks:ApplyBindings(true) end)
 	st:Note("Dedicated bindings: Esc > Options > Keybindings > AddOns > Rummage.")
+
+	-- 1.18.0: Safety moved to the left column to balance the two General columns
+	st:Header("Safety")
+	st:Check("Warn about conflicting bag addons", "warnConflicts")
+	local chk = W:Button(p, "Check for conflicts now", COL2 - 30, 20, function() R.Hooks:CheckConflicts(true) end)
+	st:Place(chk, 20, 6)
+	st:Slider("Low bag space warning at", "lowSpaceWarn", 0, 20, 1, function(v) return v == 0 and "off" or (v .. " free") end)
+	st:Slider("Mail expiry warning within", "mailWarnDays", 0, 28, 1, function(v) return v == 0 and "off" or (v .. " days") end)
+	st:Check("Keep daily gold history (/rum gold)", "goldHistory")
+	st:Check("Tooltip hint: vendor or auction house", "sellHint",
+		"Needs Auctionator. Shows whether a stack is worth more at the vendor or on the auction house.")
+	st:Check("Search all characters while searching", "searchAllChars",
+		"While the search box has text, results come from every character's cached bags (the 'All' button in the window header does the same). Results are view-only in this mode.")
+	st:Check("Show tracked currencies in the footer", "showCurrencies",
+		"Shows up to three currencies you marked \"Show on backpack\" in the currency window.", function() R:RequestRefresh() end)
+	st:Check("Transfer to an open mail or trade window", "transferTargets",
+		"With the Send Mail tab or a trade open, the Transfer button adds the listed items to it. Bound items are skipped.", function() R:RequestRefresh() end)
 
 	st:Col(1)
 	st:Header("Open automatically at")
@@ -220,36 +248,26 @@ builders.general = function(p)
 	st:Check("Also open Bags beside the guild bank", "guildOpenBags",
 		"Opening the guild vault opens the Bags window too (if it was closed), so items can be dragged across. Bags closes again when you leave.")
 	local TABMODES = { current = "Open on: the vault's current tab", all = "Open on: all tabs" }
-	st:CycleButton(function() return TABMODES[S().guildDefaultTab] or TABMODES.current end, function()
-		S().guildDefaultTab = (S().guildDefaultTab == "all") and "current" or "all"
-	end, "Which tab the Guild Bank window lists when the vault opens")
+	st:DropButton(function() return TABMODES[S().guildDefaultTab] or TABMODES.current end,
+		function() return { { v = "current", label = TABMODES.current }, { v = "all", label = TABMODES.all } } end,
+		function() return S().guildDefaultTab or "current" end,
+		function(v) S().guildDefaultTab = v end,
+		"Which tab the Guild Bank window lists when the vault opens")
 	local RC = { "bags", "cursor", "none" }
 	local RCLABEL = { bags = "Right-click: withdraw to bags", cursor = "Right-click: pick up", none = "Right-click: nothing" }
-	st:CycleButton(function() return RCLABEL[S().guildRightClick] or RCLABEL.bags end, function(dir)
-		local i = 1
-		for k, v in ipairs(RC) do if v == S().guildRightClick then i = k end end
-		S().guildRightClick = RC[(i - 1 + dir) % #RC + 1]
-	end, "What right-clicking a guild bank item does (withdrawal limits always apply)")
+	st:DropButton(function() return RCLABEL[S().guildRightClick] or RCLABEL.bags end,
+		function()
+			local out = {}
+			for _, v in ipairs(RC) do out[#out + 1] = { v = v, label = RCLABEL[v] } end
+			return out
+		end,
+		function() return S().guildRightClick or "bags" end,
+		function(v) S().guildRightClick = v end,
+		"What right-clicking a guild bank item does (withdrawal limits always apply)")
 	st:Check("Footer shows withdrawals left", "guildFooterLimits", nil, function() R:RequestRefresh() end)
 	st:Check("Tooltips: counts in guild banks", "tooltipGuildCounts", nil, function() R:Fire("DATA_CHANGED") end)
 	local resetG = W:Button(p, "Reset Guild Bank window position", COL2 - 30, 20, function() R.GuildUI:ResetPosition() end)
 	st:Place(resetG, 20, 6)
-
-	st:Header("Safety")
-	st:Check("Warn about conflicting bag addons", "warnConflicts")
-	local chk = W:Button(p, "Check for conflicts now", COL2 - 30, 20, function() R.Hooks:CheckConflicts(true) end)
-	st:Place(chk, 20, 6)
-	st:Slider("Low bag space warning at", "lowSpaceWarn", 0, 20, 1, function(v) return v == 0 and "off" or (v .. " free") end)
-	st:Slider("Mail expiry warning within", "mailWarnDays", 0, 28, 1, function(v) return v == 0 and "off" or (v .. " days") end)
-	st:Check("Keep daily gold history (/rum gold)", "goldHistory")
-	st:Check("Tooltip hint: vendor or auction house", "sellHint",
-		"Needs Auctionator. Shows whether a stack is worth more at the vendor or on the auction house.")
-	st:Check("Search all characters while searching", "searchAllChars",
-		"While the search box has text, results come from every character's cached bags (the 'All' button in the window header does the same). Results are view-only in this mode.")
-	st:Check("Show tracked currencies in the footer", "showCurrencies",
-		"Shows up to three currencies you marked \"Show on backpack\" in the currency window.", function() R:RequestRefresh() end)
-	st:Check("Transfer to an open mail or trade window", "transferTargets",
-		"With the Send Mail tab or a trade open, the Transfer button adds the listed items to it. Bound items are skipped.", function() R:RequestRefresh() end)
 
 	st:Header("Profiles")
 	local profName = W:EditBox(p, COL2 - 30, 20)
@@ -297,24 +315,28 @@ end
 builders.appearance = function(p)
 	local st = Stacker(p)
 	st:Header("Theme")
-	st:CycleButton(function()
+	st:DropButton(function()
 		local n = S().skin
 		local t = W.themes[n]
 		if n == "Auto" then return "Theme: Auto (" .. W:AutoTheme() .. ")" end
 		return "Theme: " .. (t and t.label or n)
-	end, function(dir)
-		S().skin = Cycle(W.themeOrder, S().skin, dir)
-		O:Rebuild()
-		Relayout()
-	end, "Theme")
+	end, function()
+		local out = {}
+		for _, n in ipairs(W.themeOrder) do
+			local t = W.themes[n]
+			out[#out + 1] = { v = n, label = (n == "Auto") and ("Auto (" .. W:AutoTheme() .. ")") or (t and t.label or n) }
+		end
+		return out
+	end, function() return S().skin end, function(v) S().skin = v; O:Rebuild(); Relayout() end, "Theme")
 	st:Check("Class-colored accent", "classAccent", nil, function() O:Rebuild(); Relayout() end)
-	st:CycleButton(function()
+	st:DropButton(function()
 		local f = S().font
 		return "Font: " .. ((f == nil or f == "") and "Theme default" or f)
-	end, function(dir)
-		S().font = Cycle(W:FontList(), S().font or "", dir)
-		Relayout()
-	end, "Font (includes LibSharedMedia fonts)")
+	end, function()
+		local out = {}
+		for _, f in ipairs(W:FontList()) do out[#out + 1] = { v = f, label = (f == nil or f == "") and "Theme default" or f } end
+		return out
+	end, function() return S().font or "" end, function(v) S().font = v; Relayout() end, "Font (includes LibSharedMedia fonts)")
 	st:Slider("Font size", "fontSize", 8, 18, 1, nil, Relayout)
 	st:Slider("Scale", "scale", 0.6, 1.6, 0.05, function(v) return format("%.2f", v) end, Relayout)
 	st:Slider("Background opacity", "alpha", 0.2, 1, 0.05, function(v) return format("%d%%", v * 100) end, Relayout)
@@ -323,31 +345,54 @@ builders.appearance = function(p)
 	st:Check("Show category sidebar", "showSidebar", nil, Relayout)
 	st:Check("Categories as icons only (names on hover)", "compactSidebar",
 		"Icon rail with item counts as badges. Bank and Guild Bank keep it on the edge away from Bags. Off: icons with names.", Relayout)
-	st:CycleButton(function() return "Category columns: " .. (S().categoryColumns or 1) end,
-		function(dir)
-			S().categoryColumns = Cycle({ 1, 2, 3 }, S().categoryColumns or 1, dir)
+	st:DropButton(function() return "Category columns: " .. (S().categoryColumns or 1) end,
+		function()
+			local out = {}
+			for _, n in ipairs({ 1, 2, 3 }) do out[#out + 1] = { v = n, label = n .. (n == 1 and " column" or " columns") } end
+			return out
+		end,
+		function() return S().categoryColumns or 1 end,
+		function(v)
+			S().categoryColumns = v
 			R:EachUI(function(w) w.catOffset = 0 end)
 			Relayout()
 		end, "Show one, two or three category bars.")
-	st:CycleButton(function()
+	st:DropButton(function()
 		local side = S().sidebarSide or "auto"
 		return "Category rail: " .. (side == "auto" and "Auto" or side == "left" and "Left" or "Right")
-	end, function(dir)
-		S().sidebarSide = Cycle({ "auto", "left", "right" }, S().sidebarSide or "auto", dir)
-		Relayout()
-	end, "Auto keeps bank rails on the outside when windows dock.")
+	end, function()
+		return { { v = "auto", label = "Auto" }, { v = "left", label = "Left" }, { v = "right", label = "Right" } }
+	end,
+		function() return S().sidebarSide or "auto" end,
+		function(v) S().sidebarSide = v; Relayout() end,
+		"Auto keeps bank rails on the outside when windows dock.")
 	st:Check("Hide empty categories", "hideEmptyCategories")
+	st:Check("Rarity-colored edge bar on list rows", "qualityEdgeBar",
+		"The thin bar on the left edge of each list row is tinted with the item's rarity (uncommon and better). Off: no bar.", function() R:RequestRefresh() end)
+	st:Check("Rarity-colored border on item icons", "qualityIconBorder",
+		"Item icons in the list and the grid get a rarity-colored outline. Off: a neutral border. The item name keeps its rarity color either way.", function() R:RequestRefresh() end)
 
 	st:Col(1)
 	st:Header("Items")
-	st:CycleButton(function() return "View: " .. (S().viewMode == "grid" and "Grid" or "List") end,
-		function() S().viewMode = S().viewMode == "grid" and "list" or "grid"; Relayout() end, "View mode")
+	st:DropButton(function() return "View: " .. (S().viewMode == "grid" and "Grid" or "List") end,
+		function() return { { v = "list", label = "List" }, { v = "grid", label = "Grid" } } end,
+		function() return S().viewMode end,
+		function(v) S().viewMode = v; Relayout() end, "View mode")
 	local groups = { "none", "category", "type", "quality", "bag" }
-	st:CycleButton(function() return "Group by: " .. S().groupBy end,
-		function(dir) S().groupBy = Cycle(groups, S().groupBy, dir); R:RequestRefresh() end, "Grouping")
+	local GROUPLABEL = { none = "None", category = "Category", type = "Type", quality = "Quality", bag = "Bag" }
+	st:DropButton(function() return "Group by: " .. (GROUPLABEL[S().groupBy] or S().groupBy) end,
+		function()
+			local out = {}
+			for _, g in ipairs(groups) do out[#out + 1] = { v = g, label = GROUPLABEL[g] or g } end
+			return out
+		end,
+		function() return S().groupBy end,
+		function(v) S().groupBy = v; R:RequestRefresh() end, "Grouping. Middle-click a column header in the main window cycles this too.")
 	st:Slider("Row height (list)", "rowHeight", 16, 34, 1, nil, Relayout)
 	st:Slider("Icon size (grid)", "gridSize", 26, 56, 2, nil, Relayout)
 	st:Check("Combine identical stacks", "combineStacks")
+	st:Check("Hide keys unless Keys category or keyring bag is selected", "hideKeysUnlessSelected",
+		"Keyring items stay out of the main list unless you pick the Keys category or click the keyring bag icon.", function() R:RequestRefresh() end)
 	st:Check("Favorites always on top", "favoritesFirst")
 	st:Check("New items on top", "newFirst")
 	st:Check("Unequipped items on top", "unequippedFirst", "Items in the automatic Unequipped category are pinned above everything else when sorting.")

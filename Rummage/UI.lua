@@ -843,7 +843,7 @@ function UI:UpdateHeaders()
 		if not b then
 			b = CreateFrame("Button", nil, self.colhead)
 			b:SetHeight(COLHEAD_H)
-			b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+			b:RegisterForClicks("LeftButtonUp", "MiddleButtonUp", "RightButtonUp")
 			b.text = W:Text(b, "small")
 			b.text:SetPoint("LEFT", 2, 0)
 			b.text:SetPoint("RIGHT", -10, 0)
@@ -858,6 +858,16 @@ function UI:UpdateHeaders()
 			b.hl:SetColorTexture(1, 1, 1, 0.06)
 			b:SetScript("OnClick", function(self, btn)
 				if btn == "RightButton" then return UI:ShowColumnMenu(self) end
+				if btn == "MiddleButton" then
+					-- 1.18.0: middle-click a column header cycles the grouping
+					local groups = { "none", "category", "type", "quality", "bag" }
+					local i = 1
+					for k, v in ipairs(groups) do if v == s.groupBy then i = k end end
+					s.groupBy = groups[(i % #groups) + 1]
+					UI.offset = 0
+					R:RequestRefresh()
+					return
+				end
 				if s.sortKey == self.colKey then s.sortAsc = not s.sortAsc
 				else
 					s.sortKey = self.colKey
@@ -865,7 +875,7 @@ function UI:UpdateHeaders()
 				end
 				R:RequestRefresh()
 			end)
-			W:SetTooltip(b, function(self) return self.colLabel end, "Click to sort. Right-click to choose columns. Drag the right edge to resize.")
+			W:SetTooltip(b, function(self) return self.colLabel end, "Click to sort. Middle-click: cycle grouping. Right-click: choose columns. Drag the right edge to resize.")
 			-- resize handle
 			local h = CreateFrame("Frame", nil, b)
 			h:SetWidth(10)
@@ -1025,6 +1035,17 @@ function UI:Refresh()
 		for i = 1, #entries do Items:Prepare(entries[i], char, isMe, isLive) end
 	end
 	self.allEntries = entries
+
+	-- 1.18.0: optionally keep keyring items out of the main list unless the Keys
+	-- category or the keyring bag itself is selected
+	if R.settings.hideKeysUnlessSelected and API.KEYRING and self.category ~= "keys" and self.bagFilter ~= API.KEYRING then
+		local kept, n = {}, 0
+		for i = 1, #entries do
+			if entries[i].bag ~= API.KEYRING then n = n + 1; kept[n] = entries[i] end
+		end
+		entries = kept
+		self.allEntries = entries
+	end
 
 	local pred = R.Search:Compile(self.search)
 	local searched = wipe(scratchSearched)
@@ -1455,7 +1476,15 @@ function UI:OnHide()
 	self.autoOpened = false
 	if SOUNDKIT and SOUNDKIT.IG_BACKPACK_CLOSE then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
 	if (R.settings.newCycles or 0) <= 0 then R.Data:ClearNew() else R.Data:TickNew() end
-	if self.kind == "bags" then R.Data:TickUnequipped() end
+	if self.kind == "bags" then
+		R.Data:TickUnequipped()
+		-- 1.28.0: with window sync on, closing the main Bags window closes the others too
+		if R.settings.syncWindows then
+			for _, w in ipairs(R.UIList) do
+				if w ~= self and w.frame and w.frame:IsShown() then w:Close() end
+			end
+		end
+	end
 	self.searchBox:ClearFocus()
 	-- Only the Bank window closes the banker; hiding Bags leaves the bank open.
 	if self.kind == "bank" and R.Data.atBank and R.settings.replaceBank and CloseBankFrame then
