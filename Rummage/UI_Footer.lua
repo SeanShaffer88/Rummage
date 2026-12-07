@@ -270,14 +270,30 @@ function UI:LayoutFooter(buttons, busy)
  if changed then R:Defer("chromeFooter" .. self.suffix, function() if UI.frame:IsShown() then UI:LayoutIfChanged() end end) end
 end
 
+-- Footer money shows coin icons instead of the colored g/s/c letters.
+local function IconMoney(t)
+	t = t:gsub("|cffffd700g|r", "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:0:0|t")
+	t = t:gsub("|cffc7c7cfs|r", "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:0:0|t")
+	t = t:gsub("|cffeda55fc|r", "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:0:0|t")
+	return t
+end
+
 function UI:UpdateFooter()
 	if not self.frame or not self.frame:IsShown() then return end
 	local c = self:Char()
-	self.moneyBtn.text:SetText(R.FormatMoney(c.money or 0) ~= "" and R.FormatMoney(c.money or 0) or "0")
+	self.moneyBtn.text:SetText(IconMoney(R.FormatMoney(c.money or 0) ~= "" and R.FormatMoney(c.money or 0) or "0"))
 	self.moneyBtn:SetWidth(math.max(60, W:MeasureText(self.moneyBtn.text) + 4))
 	local list = self:BagList()
 	local free, total = R.Data:FreeSlots(c, list)
 	self.freeText:SetText(format(R.L.freeFmt, free, total))
+	if self.spaceMeter then
+		local sk = W:Skin()
+		local frac = (total and total > 0) and (1 - free / total) or 0
+		local wdt = math.max(1, (self.list and self.list:GetWidth() or 100) - 2)
+		self.spaceMeter.fill:SetWidth(math.max(1, wdt * frac))
+		if free <= (R.settings.lowSpaceWarn or 0) and total > 0 then self.spaceMeter.fill:SetColorTexture(1, 0.3, 0.3, 0.9)
+		else self.spaceMeter.fill:SetColorTexture(sk.accent[1], sk.accent[2], sk.accent[3], 0.85) end
+	end
 	if free <= (R.settings.lowSpaceWarn or 0) and total > 0 then self.freeText:SetTextColor(1, 0.3, 0.3)
 	else local d = W:Skin().dim; self.freeText:SetTextColor(d[1], d[2], d[3]) end
 	self:UpdateBagBar()

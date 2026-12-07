@@ -161,6 +161,9 @@ function UI:UpdateSidebar()
 			b.text:SetJustifyH("LEFT")
 			b.count = W:Text(b, "small")
 			b.count:SetPoint("RIGHT", -6, 0)
+			b.countBG = b:CreateTexture(nil, "BACKGROUND")
+			b.countBG:SetColorTexture(0, 0, 0, 0.7)
+			b.countBG:Hide()
 			b:SetScript("OnClick", function(self, button)
 				if CursorHasItem and CursorHasItem() then return UI:DropOnCategory(self.cat) end
 				if button == "RightButton" then
@@ -198,11 +201,11 @@ function UI:UpdateSidebar()
 		b:SetHeight(bh - 2)
 		-- icon rail: a large centred icon, the count as a corner badge, the accent bar on
 		-- the rail's outer edge; the name is in the tooltip. Labelled: icon, name, count.
-		b.icon:ClearAllPoints(); b.count:ClearAllPoints(); b.bar:ClearAllPoints()
+		b.icon:ClearAllPoints(); b.count:ClearAllPoints(); b.bar:ClearAllPoints(); b.countBG:ClearAllPoints()
 		if compact then
 			b.icon:SetSize(24, 24)
 			b.icon:SetPoint("CENTER")
-			b.count:SetPoint("BOTTOMRIGHT", -1, 1)
+			b.count:SetPoint("BOTTOMRIGHT", -3, 2)
 		else
 			b.icon:SetSize(16, 16)
 			b.icon:SetPoint("LEFT", 6, 0)
@@ -222,14 +225,23 @@ function UI:UpdateSidebar()
 		local active = self.category == c.id
 		b.bar:SetColorTexture(skin.accent[1], skin.accent[2], skin.accent[3], 1)
 		b.bar:SetShown(active)
-		if compact and active then
-			b.bg:SetColorTexture(skin.accent[1], skin.accent[2], skin.accent[3], 0.18)
+		if active then
+			b.bg:SetColorTexture(skin.accent[1], skin.accent[2], skin.accent[3], 0.22)
 		else
-			b.bg:SetColorTexture(1, 1, 1, active and 0.08 or 0)
+			b.bg:SetColorTexture(1, 1, 1, 0)
 		end
 		local tc = active and skin.accent or (n > 0 and skin.text or skin.dim)
 		b.text:SetTextColor(tc[1], tc[2], tc[3])
-		b.count:SetTextColor(skin.dim[1], skin.dim[2], skin.dim[3])
+		-- Count badge: dark pill with accent text on the icon rail; plain dim text labelled.
+		if compact and n > 0 then
+			b.countBG:SetPoint("BOTTOMRIGHT", 0, 0)
+			b.countBG:SetSize(W:MeasureText(b.count) + 6, 12)
+			b.countBG:Show()
+			b.count:SetTextColor(skin.accent[1], skin.accent[2], skin.accent[3])
+		else
+			b.countBG:Hide()
+			b.count:SetTextColor(skin.dim[1], skin.dim[2], skin.dim[3])
+		end
 		b.icon:SetDesaturated(n == 0 and not active)
 		b:Show()
 		end

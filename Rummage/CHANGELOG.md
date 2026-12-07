@@ -4,6 +4,23 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.26.0 — 2026-12-07
+
+**Fixed**
+- Hovering an empty footer field (money/free-space/cached/total) no longer throws `Widgets.lua: bad argument to 'SetText'`: the tooltip helper treated a nil title from its function as the function itself. Titles are now resolved and coerced safely, and empty titles simply show no tooltip.
+
+**Changed — main window design bundle (follows the active theme)**
+- **List panel**: the item list sits on a theme panel with a visible border, like the Settings content area; the sidebar and column-header strips get matching borders.
+- **Rows**: alternating row shading is stronger, and items of uncommon quality or better get a thin **quality-colored edge bar** alongside the new/unequipped bars.
+- **Category rail**: the active category fills with the theme accent in both rail modes, and icon-rail counts sit on a **dark badge pill** in accent text.
+- **Header tabs** (Bags/Bank/Guild/All) and the footer **Sort** button now fill with the theme accent when active, matching the Settings rail.
+- **Footer extras**: money shows **coin icons** instead of g/s/c letters, a thin **capacity strip** along the list's bottom edge fills with the theme accent as space is used (red when nearly full), and a faint Rummage icon **watermark** shows in the empty space under a short list.
+
+## 1.25.0 — 2026-12-07
+
+**Changed**
+- **The Settings window now follows the active theme fully**: themes are a color-swap, so the window frame, panels, section cards, tab fill, Done button and ornaments all recolor with the theme you pick in Appearance — no fixed palette of its own. The navy-and-bronze look is unchanged under *Midnight Bronze* (the Auto default).
+
 ## 1.24.0 — 2026-12-07
 
 **New**

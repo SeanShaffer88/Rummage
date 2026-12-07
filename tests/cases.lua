@@ -938,7 +938,34 @@ test("settings titles and notes are children of their cards, and Midnight Bronze
   assert(W.themes.Midnight and W.themes.Midnight.label == "Midnight Bronze", "Midnight Bronze theme exists")
   assert(W:AutoTheme() == "Midnight", "Auto falls back to Midnight Bronze so the main window matches Settings")
   local b = R.Options.tabButtons.general
-  assert(b.fillColor, "tab buttons fill with the bronze palette color")
+  assert(b.fillColor, "tab buttons fill with the active theme accent")
+  R.settings.skin = "ElvUI"
+  R.Options:Rebuild()
+  assert(math.abs((b.fillColor[2] or 0) - 0.52) < 0.01, "switching theme recolors the tab fill (Settings follows themes fully)")
+  R.settings.skin = "Auto"
+  R.Options:Rebuild()
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("tooltip title functions returning nil or numbers never reach SetText raw", function()
+  local env, R = boot()
+  local gt = env.GameTooltip
+  local seen = {}
+  local origSet = gt.SetText
+  gt.SetText = function(_, t) seen[#seen + 1] = t; assert(type(t) == "string", "SetText got a " .. type(t)) end
+  local host = env.CreateFrame("Frame", nil, env.UIParent)
+  R.Widgets:SetTooltip(host, function() return nil end)
+  host.scripts.OnEnter(host)
+  assert(#seen == 0, "nil title shows no tooltip")
+  local host2 = env.CreateFrame("Frame", nil, env.UIParent)
+  R.Widgets:SetTooltip(host2, function() return "" end)
+  host2.scripts.OnEnter(host2)
+  assert(#seen == 0, "empty title shows no tooltip")
+  local host3 = env.CreateFrame("Frame", nil, env.UIParent)
+  R.Widgets:SetTooltip(host3, function() return 42 end)
+  host3.scripts.OnEnter(host3)
+  assert(seen[1] == "42", "numeric title is coerced to a string")
+  gt.SetText = origSet
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
 

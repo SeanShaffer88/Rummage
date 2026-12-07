@@ -416,8 +416,8 @@ function UI:CreateContent()
 	colhead:SetClipsChildren(true)  -- header labels never spill past the list
 	self.colhead = colhead
 
-	-- list area
-	local list = CreateFrame("Frame", nil, content)
+	-- list area (1.26.0: carries the theme panel backdrop, like Settings' content panel)
+	local list = CreateFrame("Frame", nil, content, API.Backdrop)
 	list:EnableMouse(true)
 	list:EnableMouseWheel(true)
 	list:SetClipsChildren(true)
@@ -452,6 +452,23 @@ function UI:CreateContent()
 	empty:SetPoint("CENTER")
 	empty:SetTextColor(0.6, 0.6, 0.6)
 	self.emptyText = empty
+
+	-- 1.26.0 extras: faint watermark in the empty space under a short list, and a
+	-- capacity strip along the list's bottom edge (filled in UpdateFooter).
+	local wm = list:CreateTexture(nil, "BACKGROUND")
+	wm:SetTexture("Interface\\AddOns\\Rummage\\Textures\\Icon")
+	wm:SetSize(150, 150)
+	wm:SetPoint("CENTER", 0, -10)
+	wm:SetAlpha(0.05)
+	wm:Hide()
+	self.listWatermark = wm
+	local meter = CreateFrame("Frame", nil, content)
+	meter:SetPoint("BOTTOMLEFT", list, "BOTTOMLEFT", 1, 1)
+	meter:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", -1, 1)
+	meter:SetHeight(3)
+	meter.bg = meter:CreateTexture(nil, "BACKGROUND"); meter.bg:SetAllPoints(); meter.bg:SetColorTexture(0, 0, 0, 0.55)
+	meter.fill = meter:CreateTexture(nil, "ARTWORK"); meter.fill:SetPoint("TOPLEFT"); meter.fill:SetPoint("BOTTOMLEFT"); meter.fill:SetWidth(1)
+	self.spaceMeter = meter
 
 	-- scrollbar
 	local scroll = CreateFrame("Slider", nil, content, API.Backdrop)
@@ -567,8 +584,14 @@ function UI:ApplySkin()
 	local skin = W:Skin()
 	local bg = skin.bg
 	W:Backdrop(self.frame, "main", { bg[1], bg[2], bg[3], R.settings.alpha })
-	W:Backdrop(self.sidebar, "flat", skin.panel, { 0, 0, 0, 0 })
-	W:Backdrop(self.colhead, "flat", skin.panel, { 0, 0, 0, 0 })
+	local bd = skin.buttonBorder
+	W:Backdrop(self.sidebar, "flat", skin.panel, { bd[1], bd[2], bd[3], 0.45 })
+	W:Backdrop(self.colhead, "flat", skin.panel, { bd[1], bd[2], bd[3], 0.45 })
+	if self.list then W:Backdrop(self.list, "flat", skin.panel, { bd[1], bd[2], bd[3], 0.5 }) end
+	-- Header view tabs and the footer Sort button fill with the theme accent.
+	for _, b in ipairs({ self.tabBags, self.tabBank, self.tabGuild, self.tabGuildToggle, self.allBtn, self.btnSort }) do
+		if b then b.fillActive = true; b.fillColor = skin.accent end
+	end
 	W:RefreshButtons()
 	self.frame:SetScale(self:Geo().scale)
 	W:UpdateFonts()
@@ -1300,6 +1323,10 @@ function UI:Render()
 	end
 	self.emptyText:SetText(text)
 	self.emptyText:SetShown(text ~= "")
+	if self.listWatermark then
+		local lh = self.list and self.list:GetHeight() or 0
+		self.listWatermark:SetShown(lh > 0 and (#display * self:RowHeight()) < lh * 0.6)
+	end
 end
 
 -- Drop the item on the cursor into the first free slot of the current view.

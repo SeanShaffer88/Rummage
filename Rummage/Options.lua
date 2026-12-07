@@ -40,14 +40,20 @@ end
 -- Layout helper: places widgets top-down in two columns
 ---------------------------------------------------------------------------
 local WHITE = "Interface\\Buttons\\WHITE8x8"
--- 1.23.0 reference look (SEAN's screenshots): deep navy-black window, slightly lighter
--- slate cards, bronze borders, warm gold accents — applied to the Settings window
--- chrome and section cards whatever suite theme is active.
+-- 1.25.0 (SEAN): themes are a color-swap, so the Settings window follows the active
+-- theme fully — PAL is refreshed from the current skin whenever the window is built,
+-- shown or rebuilt. (In 1.23/1.24 it was a fixed Midnight Bronze palette; that look
+-- now lives in the Midnight Bronze theme itself, which Auto selects by default.)
 local PAL = {
 	bg = { 0.045, 0.06, 0.085, 0.98 }, panel = { 0.075, 0.095, 0.135, 1 },
 	card = { 0.10, 0.125, 0.175, 1 }, border = { 0.52, 0.42, 0.24, 1 },
 	accent = { 0.88, 0.70, 0.40, 1 },
 }
+local function RefreshPAL()
+	local sk = W:Skin()
+	PAL.bg, PAL.panel, PAL.card = sk.bg, sk.panel, sk.panel
+	PAL.border, PAL.accent = sk.buttonBorder, sk.accent
+end
 local function Diamond(parent, size)
 	local t = parent:CreateTexture(nil, "ARTWORK")
 	t:SetTexture(WHITE)
@@ -75,6 +81,7 @@ local function Stacker(parent)
 		return w
 	end
 	function st:Header(text)
+		RefreshPAL()
 		self.y[self.col] = self.y[self.col] - 3
 		local card = CreateFrame("Frame", nil, parent, API.Backdrop)
 		card.topY = self.y[self.col]
@@ -707,7 +714,6 @@ function O:Create()
 	for _, t in ipairs(TABS) do
 		local b = W:Button(f, t[2], RAIL_W - 20, 30, function() O:Show(t[1]) end)
 		b.fillActive = true
-		b.fillColor = PAL.accent
 		b.icon = b:CreateTexture(nil, "ARTWORK")
 		b.icon:SetSize(18, 18)
 		b.icon:SetPoint("LEFT", 10, 0)
@@ -738,7 +744,6 @@ function O:Create()
 	-- (reference layout) rather than an Apply button.
 	local done = W:Button(f, "Done", 92, 20, function() f:Hide() end)
 	done.fillActive = true
-	done.fillColor = PAL.accent
 	done:SetActive(true)
 	done:SetPoint("BOTTOMRIGHT", -12, 4)
 	self.doneButton = done
@@ -751,14 +756,9 @@ end
 function O:ApplyChrome()
 	local f = self.frame
 	if not f then return end
-	if f.rumNineSlice then f.rumNineSlice:Hide() end
-	if f.rumBG then f.rumBG:Hide() end
-	if not f.SetBackdrop then
-		if BackdropTemplateMixin then Mixin(f, BackdropTemplateMixin) else return end
-	end
-	f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-	f:SetBackdropColor(PAL.bg[1], PAL.bg[2], PAL.bg[3], PAL.bg[4])
-	f:SetBackdropBorderColor(PAL.border[1], PAL.border[2], PAL.border[3], 1)
+	RefreshPAL()
+	-- Same backdrop route as the main windows, so the frame style follows the theme.
+	W:Backdrop(f, "main")
 	if not f.innerFrame then
 		f.innerFrame = CreateFrame("Frame", nil, f, API.Backdrop)
 		f.innerFrame:SetPoint("TOPLEFT", 5, -5)
@@ -770,6 +770,12 @@ function O:ApplyChrome()
 	if f.contentBG then W:Backdrop(f.contentBG, "flat", PAL.panel, { PAL.border[1], PAL.border[2], PAL.border[3], 0.5 }) end
 	if f.titleRule then f.titleRule:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 0.55) end
 	if f.footerRule then f.footerRule:SetVertexColor(PAL.border[1], PAL.border[2], PAL.border[3], 0.8) end
+	for _, d in ipairs({ f.titleDiamondL, f.titleDiamondR, f.footerDiamond }) do
+		if d then d:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 1) end
+	end
+	-- Filled buttons (tab rail + Done) take the theme accent as their fill.
+	for _, b in pairs(self.tabButtons or {}) do b.fillColor = PAL.accent end
+	if self.doneButton then self.doneButton.fillColor = PAL.accent end
 end
 
 function O:NeedReload()
@@ -820,6 +826,7 @@ function O:Rebuild()
 				W:Backdrop(card, "flat", PAL.card, { PAL.border[1], PAL.border[2], PAL.border[3], 0.55 })
 				if card.bar then card.bar:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 1) end
 				if card.rule then card.rule:SetVertexColor(PAL.border[1], PAL.border[2], PAL.border[3], 0.55) end
+				if card.diamond then card.diamond:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 1) end
 			end
 			for _, fs in ipairs(st.headers) do fs:SetTextColor(PAL.accent[1], PAL.accent[2], PAL.accent[3]) end
 			for _, w in ipairs(st.widgets) do

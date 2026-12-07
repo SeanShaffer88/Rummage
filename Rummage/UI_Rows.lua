@@ -228,6 +228,11 @@ function UI:GetListRow(i)
 	row.unqBar:SetPoint("TOPLEFT", 2, 0)
 	row.unqBar:SetPoint("BOTTOMLEFT", 2, 0)
 	row.unqBar:SetWidth(2)
+	-- 1.26.0 design bundle: quality edge bar (uncommon and better), third slot.
+	row.qBar = row:CreateTexture(nil, "ARTWORK")
+	row.qBar:SetPoint("TOPLEFT", 4, 0)
+	row.qBar:SetPoint("BOTTOMLEFT", 4, 0)
+	row.qBar:SetWidth(2)
 	row.headerText = W:Text(row, "normal")
 	row.headerText:SetPoint("LEFT", 22, 0)
 	row.headerArrow = row:CreateTexture(nil, "ARTWORK")
@@ -367,6 +372,7 @@ function UI:SetupHeaderRow(row, d)
 	row.hl:SetColorTexture(unpack(skin.hover))
 	row.newBar:Hide()
 	row.unqBar:Hide()
+	row.qBar:Hide()
 	row.headerText:Show()
 	row.headerText:SetText(d.label .. "  |cff888888(" .. d.count .. ")|r")
 	row.headerArrow:Show()
@@ -384,13 +390,21 @@ function UI:SetupItemRow(row, e, index, interactive)
 	-- background/highlight colors only change with the theme or row parity
 	if row.skinRef ~= skin or row.alt ~= alt then
 		row.skinRef, row.alt = skin, alt
-		if alt then row.bg:SetColorTexture(unpack(skin.rowAlt)) else row.bg:SetColorTexture(0, 0, 0, 0) end
+		if alt then
+			local ra = skin.rowAlt
+			row.bg:SetColorTexture(ra[1], ra[2], ra[3], math.min(0.16, (ra[4] or 0.03) * 2.5))
+		else row.bg:SetColorTexture(0, 0, 0, 0) end
 		row.hl:SetColorTexture(unpack(skin.hover))
 		row.newBar:SetColorTexture(0.25, 1, 0.25, 0.9)
 		row.unqBar:SetColorTexture(1, 0.55, 0.1, 0.9)
 	end
 	row.newBar:SetShown(e.new and true or false)
 	row.unqBar:SetShown(e.unequipped and true or false)
+	if e.quality and e.quality >= 2 then
+		local qr, qg, qb = R.QualityColor(e.quality)
+		row.qBar:SetColorTexture(qr, qg, qb, 0.9)
+		row.qBar:Show()
+	else row.qBar:Hide() end
 
 	local locked = false
 	if interactive then

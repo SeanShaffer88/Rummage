@@ -294,12 +294,17 @@ function W:SetTooltip(frame, title, body)
 	if frame.tipHooked then return end
 	frame.tipHooked = true
 	frame:HookScript("OnEnter", function(self)
-		local t = type(self.tipTitle) == "function" and self.tipTitle(self) or self.tipTitle
-		if not t then return end
+		-- Not an and/or idiom: when the title function returns nil (an empty footer
+		-- field, whose GetText() is nil in this client), `fn and fn() or title` falls
+		-- through to the function itself and SetText errors (SEAN's 1.23.0 report).
+		local t = self.tipTitle
+		if type(t) == "function" then t = t(self) end
+		if t == nil or t == "" then return end
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText(t, 1, 0.82, 0)
-		local b = type(self.tipBody) == "function" and self.tipBody(self) or self.tipBody
-		if b then GameTooltip:AddLine(b, 1, 1, 1, true) end
+		GameTooltip:SetText(tostring(t), 1, 0.82, 0)
+		local b = self.tipBody
+		if type(b) == "function" then b = b(self) end
+		if b then GameTooltip:AddLine(tostring(b), 1, 1, 1, true) end
 		GameTooltip:Show()
 	end)
 	frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
