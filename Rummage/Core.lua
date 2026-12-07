@@ -405,7 +405,7 @@ R.defaults = {
 	tooltipCounts = true,
 	tooltipWithSyndicator = false,
 	tooltipRealmOnly = false,
-	clearNewOnClose = true,
+	newCycles = 0,          -- 1.18.0: how many window closes a "new" mark survives (0 = cleared when a window closes)
 	autoSellJunk = false,
 	useScrap = true,
 	stackValue = true,
@@ -472,6 +472,7 @@ local CLAMP = {
 	gridSize = { 20, 64 }, width = { 400, 4000 }, height = { 300, 2400 }, lowSpaceWarn = { 0, 40 }, mailWarnDays = { 0, 28 },
 	upgradeDuration = { 0, 120 }, staleDays = { 0, 365 }, sellConfirmValue = { 0, 100000000 }, categoryColumns = { 1, 3 },
 	unequippedCycles = { 0, 10 },
+	newCycles = { 0, 10 },
 }
 local ENUMS = {
 	viewMode = { list = true, grid = true },
@@ -496,6 +497,12 @@ local function SanitizeSettings(st)
 	if st.resetCategoryOnOpen ~= nil then
 		if st.rememberCategory == nil then st.rememberCategory = not st.resetCategoryOnOpen end
 		st.resetCategoryOnOpen = nil
+	end
+	-- migration (1.17.0 -> 1.18.0): "Clear \"new\" marks when closed" checkbox became the
+	-- "Keep \"new\" marks for" slider; false (never clear on close) maps to the maximum.
+	if st.clearNewOnClose ~= nil then
+		if st.newCycles == nil and st.clearNewOnClose == false then st.newCycles = 10 end
+		st.clearNewOnClose = nil
 	end
 	CopyDefaults(R.defaults, st)
 	st.categoryPins = R.CategoryTools:SanitizePins(st.categoryPins)

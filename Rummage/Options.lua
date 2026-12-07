@@ -112,7 +112,10 @@ builders.general = function(p)
 	st:Check("Remember last selected category", "rememberCategory",
 		"On: the bag reopens on the category you used last, even after logging out. Off: it always opens on All Items.",
 		function(v) if v then S().lastCategory = R.UI.category or "all" end end)
-	st:Check("Clear \"new\" marks when closed", "clearNewOnClose")
+	st:Slider("Keep \"new\" marks for", "newCycles", 0, 10, 1,
+		function(v) return v == 0 and "when closed" or (v == 1 and "1 close" or (v .. " closes")) end,
+		nil)
+	st:Note("New items keep their green edge bar for that many window closes, or until you hover them. 0 clears all marks when a Rummage window closes.")
 	st:Slider("Keep \"unequipped\" marks for", "unequippedCycles", 0, 10, 1,
 		function(v) return v == 0 and "off" or (v == 1 and "1 close" or (v .. " closes")) end,
 		nil)

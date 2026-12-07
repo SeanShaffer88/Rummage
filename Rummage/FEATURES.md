@@ -89,7 +89,10 @@ Usage and limitations: [Roadmap User Guide](https://github.com/SeanShaffer88/Rum
   listed automatically, like New, and its mark survives a configurable
   number of Bags open/close cycles (default 3; setting "Keep unequipped
   marks for"). Re-equipping clears it instantly; `#unequipped` searches it.
-- New-item highlighting and a "time since acquired" column.
+  Sidebar icon is a swap arrow; list rows get an amber edge bar (1.18.0).
+- New-item highlighting (green edge bar) and a "time since acquired"
+  column. How long "new" marks survive window closes is configurable
+  (setting "Keep \"new\" marks for", 0 = when closed; 1.18.0).
 - Tint for items you can't use (level, class, proficiency; 1.10.0); quest-starter
   badges; cooldown swipes and locked-item dimming.
 
