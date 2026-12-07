@@ -330,7 +330,9 @@ function Data:UpdateTotals()
 		local acquired = self.me.acquired
 		for id, n in pairs(now) do
 			if n > (prev[id] or 0) then
-				self.newItems[id] = true
+				-- 1.18.0: with newCycles > 0 the mark carries the remaining closes
+				local nc = R.settings.newCycles or 0
+				self.newItems[id] = nc > 0 and nc or true
 				acquired[id] = time()
 				R:Fire("ITEM_ACQUIRED", id) -- listeners must only queue work (see Upgrade.lua)
 			end
@@ -348,6 +350,17 @@ function Data:ClearNew(itemID)
 	else
 		wipe(self.newItems)
 	end
+end
+
+-- 1.18.0: one window close burns one "new" mark when newCycles > 0 (0 clears all at once).
+function Data:TickNew()
+	local changed = false
+	for id, n in pairs(self.newItems) do
+		if type(n) ~= "number" or n <= 1 then self.newItems[id] = nil; changed = true
+		else self.newItems[id] = n - 1; changed = true end
+	end
+	if changed then R:RequestRefresh() end
+	return changed
 end
 
 ---------------------------------------------------------------------------

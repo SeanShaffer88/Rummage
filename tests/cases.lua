@@ -3765,6 +3765,64 @@ test("unequipped: gear leaving a slot joins the category, ticks down on close, c
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
 
+test("new marks: newCycles slider burns marks on close, 0 clears all, single-item clear still works", function()
+  local env, R = boot()
+  open(env, R)
+  R.Data.newItems[930] = true
+  R.UI:Close()
+  assert(R.Data.newItems[930] == nil, "0 = cleared when a window closes (old default)")
+  R.settings.newCycles = 2
+  R.Data.newItems[931] = 2
+  R.UI:Open(); R.UI:Close()
+  assert(R.Data.newItems[931] == 1, "one close burned")
+  R.UI:Open(); R.UI:Close()
+  assert(R.Data.newItems[931] == nil, "mark expired after 2 closes")
+  R.Data.newItems[932] = true
+  R.UI:Open(); R.UI:Close()
+  assert(R.Data.newItems[932] == nil, "plain boolean mark expires on the next close")
+  R.settings.newCycles = 3
+  R.Data.baselineUntil = 0
+  env.__addItem(0, 1, 933, 1, { name = "Fresh Drop" })
+  R.Data:ScanInventory()
+  assert(R.Data.newItems[933] == 3, "new acquisition stores the configured cycle count")
+  R.Data:ClearNew(933)
+  assert(R.Data.newItems[933] == nil, "hover-style clear removes a single mark")
+  R.settings.newCycles = 0
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("settings migration: clearNewOnClose checkbox maps onto the newCycles slider", function()
+  local env, R = boot(function(e) e.RummageDB = { settings = { clearNewOnClose = false } } end)
+  assert(R.settings.newCycles == 10, "old 'never clear on close' maps to the maximum")
+  assert(R.settings.clearNewOnClose == nil, "old key dropped")
+  local env2, R2 = boot(function(e) e.RummageDB = { settings = { clearNewOnClose = true } } end)
+  assert(R2.settings.newCycles == 0, "old default maps to 0 (clear when closed)")
+  local env3, R3 = boot()
+  assert(R3.settings.newCycles == 0 and R3.settings.clearNewOnClose == nil, "fresh install defaults")
+  assert(not env.__errors and not env2.__errors and not env3.__errors)
+end)
+
+test("unequipped: swap-arrow sidebar icon and amber edge bar on the item row", function()
+  local env, R = boot()
+  open(env, R)
+  assert(R.Categories:Get("unequipped").icon == "Interface\\Icons\\INV_Misc_Arrow_01", "swap-arrow icon")
+  env.__addItem(0, 1, 940, 1, { name = "Swap Helm", class = 4 })
+  R.Data.unequipped[940] = 3
+  R.Data:ScanInventory()
+  R.UI:Refresh(); env.__settle(2)
+  local row
+  for _, r in pairs(R.UI.rows or {}) do if r.entry and r.entry.id == 940 then row = r end end
+  assert(row, "row for the unequipped item rendered")
+  assert(row.unqBar and row.unqBar:IsShown(), "amber bar shown for unequipped items")
+  assert(not row.newBar:IsShown(), "no green bar without a new mark")
+  R.Data:ClearUnequipped(940)
+  R.Data:ScanInventory()
+  R.UI:Refresh(); env.__settle(2)
+  for _, r in pairs(R.UI.rows or {}) do if r.entry and r.entry.id == 940 then row = r end end
+  assert(row and not row.unqBar:IsShown(), "bar hidden once the mark is gone")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
 test("bank window closed blocks bank transfers; open bank window allows them", function()
   local env, R = boot()
   open(env, R)

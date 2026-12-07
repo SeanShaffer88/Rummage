@@ -15,7 +15,7 @@ Categories.builtin = {
 	{ id = "fav", name = "Favorites", icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1",
 		filter = function(e) return e.fav ~= nil end },
 	{ id = "new", name = "New", icon = I .. "INV_Misc_Gift_01", filter = function(e) return e.new and true or false end },
-	{ id = "unequipped", name = "Unequipped", icon = I .. "INV_Chest_Chain_04",
+	{ id = "unequipped", name = "Unequipped", icon = I .. "INV_Misc_Arrow_01",
 		filter = function(e) return e.unequipped and true or false end },
 	{ id = "equip", name = "Equipment", icon = I .. "INV_Chest_Chain_05",
 		filter = function(e) local c = cls(e); return c == 2 or c == 4 end },

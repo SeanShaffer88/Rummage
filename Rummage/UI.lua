@@ -1396,7 +1396,7 @@ function UI:OnHide()
 	W.HideMenu()
 	self.autoOpened = false
 	if SOUNDKIT and SOUNDKIT.IG_BACKPACK_CLOSE then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
-	if R.settings.clearNewOnClose then R.Data:ClearNew() end
+	if (R.settings.newCycles or 0) <= 0 then R.Data:ClearNew() else R.Data:TickNew() end
 	if self.kind == "bags" then R.Data:TickUnequipped() end
 	self.searchBox:ClearFocus()
 	-- Only the Bank window closes the banker; hiding Bags leaves the bank open.

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.18.0 — 2026-12-06
+
+Player feedback follow-up (tcurse).
+
+**Added**
+- **Unequipped highlight on the list**: items in the Unequipped category now show an amber
+  bar on the left edge of their row, matching the green "new" bar, so it is clear why an
+  item sits at the top when "Unequipped items on top" is on.
+- **Unequipped sidebar icon** changed to a swap arrow, so it no longer looks like the
+  Equipment armor icon.
+
+**Changed / fixed**
+- The **"Clear \"new\" marks when closed"** checkbox is replaced by a **"Keep \"new\"
+  marks for"** slider (General, 0–10 closes, 0 = "when closed", the previous default).
+  Closing a Rummage window used to wipe every "new" mark at once (it fired on window
+  close, not when switching sidebar categories); now each mark burns down one close at a
+  time and hovering an item still clears its mark immediately. An old
+  `clearNewOnClose = false` migrates to 10 closes.
+
+**Verification**
+- 185 offline Lua 5.1 cases pass, including new cases for the new-marks slider, the
+  settings migration, the swap-arrow icon and the unequipped row bar.
+
 ## 1.17.0 — 2026-12-06
 
 Player feedback round (tcurse).
