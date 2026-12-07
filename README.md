@@ -41,14 +41,9 @@ player guide in [Rummage/README.md](Rummage/README.md), and what changed in
 <td><img src="screenshots/list-view-items.jpg" alt="Rummage Bags window in the Midnight Bronze theme" width="400"></td>
 <td><img src="screenshots/list-view-blue-theme.jpg" alt="Rummage Bags window in a blue theme" width="400"></td>
 </tr>
-<tr><th>List view — Minimal Dark theme</th><th>List view — category filters</th></tr>
+<tr><th>List view — Minimal Dark theme</th><th>Settings — General</th></tr>
 <tr>
 <td><img src="screenshots/list-view-minimal-dark.jpg" alt="Rummage Bags window in the Minimal Dark theme" width="400"></td>
-<td><img src="screenshots/list-view-category-chips.jpg" alt="Rummage list view with category filter chips" width="400"></td>
-</tr>
-<tr><th>Grid view</th><th>Settings — General</th></tr>
-<tr>
-<td><img src="screenshots/grid-view.jpg" alt="Rummage inventory grid view" width="400"></td>
 <td><img src="screenshots/settings-general.jpg" alt="Rummage General settings" width="400"></td>
 </tr>
 <tr><th>Settings — Appearance</th><th>Settings — Items &amp; Junk</th></tr>
@@ -56,10 +51,10 @@ player guide in [Rummage/README.md](Rummage/README.md), and what changed in
 <td><img src="screenshots/settings-window.jpg" alt="Rummage Appearance settings" width="400"></td>
 <td><img src="screenshots/settings-items.jpg" alt="Rummage Items and Junk settings" width="400"></td>
 </tr>
-<tr><th>Settings — Columns</th><th>List view — icon rail</th></tr>
+<tr><th>Settings — Columns</th><th></th></tr>
 <tr>
 <td><img src="screenshots/settings-columns.jpg" alt="Rummage Columns settings" width="400"></td>
-<td><img src="screenshots/list-view-icon-rail.jpg" alt="Rummage list view with the compact category icon rail" width="400"></td>
+<td></td>
 </tr>
 </table>
 
