@@ -386,14 +386,14 @@ end
 ---------------------------------------------------------------------------
 -- Slider (plain)
 ---------------------------------------------------------------------------
-function W:Slider(parent, label, minV, maxV, step, get, set, fmt)
+function W:Slider(parent, label, minV, maxV, step, get, set, fmt, width)
 	local f = CreateFrame("Frame", nil, parent)
-	f:SetSize(220, 34)
+	f:SetSize(width or 220, 34)
 	local text = W:Text(f, "normal")
 	text:SetPoint("TOPLEFT", 2, 0)
 	local s = CreateFrame("Slider", nil, f, API.Backdrop)
 	s:SetOrientation("HORIZONTAL")
-	s:SetSize(200, 10)
+	s:SetSize((width or 220) - 20, 10)
 	s:SetPoint("TOPLEFT", 2, -18)
 	W:Backdrop(s, "flat", { 0, 0, 0, 0.6 })
 	s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")

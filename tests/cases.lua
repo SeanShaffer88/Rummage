@@ -882,16 +882,23 @@ test("settings window: every tab builds inside a scroll frame without errors", f
   assert(not env.__errors, "errors: " .. tostring(env.__errors and env.__errors[1]))
 end)
 
-test("settings window re-fits its height to the visible tab so nothing needs scrolling", function()
+test("settings window has one fixed size fitted to the tallest tab; switching tabs never resizes it", function()
   local env, R = boot()
   R.Options:Show("general")
+  env.__settle(3)
   local f = R.Options.frame
+  local maxH = 0
   for _, tab in ipairs({ "general", "appearance", "items", "columns", "categories", "about" }) do
-    R.Options:Show(tab)
     local page = R.Options.pages[tab]
-    local ch = page.content:GetHeight()
-    local expected = math.max(300, math.min(860, ch + 94))
-    assert(f:GetHeight() == expected, tab .. ": window height " .. tostring(f:GetHeight()) .. " != " .. expected)
+    assert(page and page.content, tab .. " page not built")
+    maxH = math.max(maxH, page.content:GetHeight())
+  end
+  local expected = math.max(300, math.min(math.min(1000, 1080 - 60), maxH + 94))
+  assert(f:GetHeight() == expected, "window height " .. tostring(f:GetHeight()) .. " != " .. expected)
+  for _, tab in ipairs({ "appearance", "items", "columns", "categories", "about", "general" }) do
+    R.Options:Show(tab)
+    assert(f:GetHeight() == expected, "switching to " .. tab .. " changed the window height")
+    assert(R.Options.pages[tab]:IsShown(), tab .. " page shown")
   end
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)

@@ -9,12 +9,13 @@ local O = {}
 R.Options = O
 
 local W
-local WIDTH, HEIGHT = 560, 600
-local COL2 = 280
--- 1.20.0: the window re-fits its height to the visible tab so all options are on one
--- page (CHROME_H = tab row 66 + bottom margin 28); the scrollbar remains past MAX_H.
+local WIDTH, HEIGHT = 680, 600
+local COL2 = 340
+-- 1.21.0: the window has ONE fixed size, measured once from the tallest tab so every
+-- tab fits on one page (CHROME_H = tab row 66 + bottom margin 28); the scrollbar only
+-- appears if even the tallest tab exceeds the screen cap.
 local CHROME_H = 94
-local MIN_H, MAX_H = 300, 860
+local MIN_H, MAX_H = 300, 1000
 
 local function S() return R.settings end
 -- Sliders fire OnValueChanged continuously while dragged; re-skinning the main window on
@@ -70,7 +71,7 @@ local function Stacker(parent)
 		local s = W:Slider(parent, label, a, b, step, function() return S()[key] end, function(v)
 			S()[key] = v
 			if onChange then onChange(v) end
-		end, fmt)
+		end, fmt, COL2 - 16)
 		return self:Place(s, 34, 6)
 	end
 	function st:CycleButton(labelFn, onClick, tip)
@@ -603,13 +604,30 @@ function O:NeedReload()
 	if self.reloadNote then self.reloadNote:SetText("Some changes need /reload") end
 end
 
--- 1.20.0: size the window to the visible tab's content so no scrolling is needed.
-function O:FitHeight()
+-- 1.21.0: size the window ONCE to the tallest tab, so switching tabs never changes the
+-- window's size and no tab needs scrolling (unless it exceeds the screen cap).
+function O:FitOnce()
 	local f = self.frame
-	local page = self.current and self.pages[self.current]
-	if not f or not page or not page.content then return end
-	local ch = page.content:GetHeight() or 0
-	f:SetHeight(math.max(MIN_H, math.min(MAX_H, ch + CHROME_H)))
+	if not f then return end
+	local maxH = 0
+	for _, page in pairs(self.pages) do
+		local c = page.content
+		if c then
+			-- grow for widgets placed outside the stacker (the column list)
+			local top, low = c:GetTop(), nil
+			if top then
+				for _, child in ipairs({ c:GetChildren() }) do
+					local b = child.IsShown and child:IsShown() and child:GetBottom()
+					if b and (not low or b < low) then low = b end
+				end
+				if low and top - low + 16 > c:GetHeight() then c:SetHeight(top - low + 16) end
+			end
+			maxH = math.max(maxH, c:GetHeight() or 0)
+		end
+	end
+	local screenH = (UIParent and UIParent.GetHeight and UIParent:GetHeight()) or 1080
+	local cap = math.min(MAX_H, screenH - 60)
+	f:SetHeight(math.max(MIN_H, math.min(cap, maxH + CHROME_H)))
 end
 
 -- Refreshes every built page in place (theme colors, labels, values). Pages are never
@@ -631,66 +649,65 @@ function O:Rebuild()
 	end
 end
 
+function O:BuildPage(tab)
+	-- Each tab is a scroll frame: the window is sized once to the tallest tab (1.21.0),
+	-- so normally nothing scrolls; the scrollbar only appears past the screen cap.
+	local page = CreateFrame("ScrollFrame", nil, self.frame)
+	page:SetPoint("TOPLEFT", 4, -66)
+	page:SetPoint("BOTTOMRIGHT", -4, 28)
+	local content = CreateFrame("Frame", nil, page)
+	content:SetSize(WIDTH - 24, 10)
+	page:SetScrollChild(content)
+	page:EnableMouseWheel(true)
+	page:SetScript("OnMouseWheel", function(sf, delta)
+		local top = sf:GetVerticalScrollRange() or 0
+		sf:SetVerticalScroll(math.min(top, math.max(0, (sf:GetVerticalScroll() or 0) - delta * 40)))
+	end)
+	local sb = CreateFrame("Slider", nil, page)
+	sb:SetOrientation("VERTICAL")
+	sb:SetWidth(8)
+	sb:SetPoint("TOPRIGHT", page, "TOPRIGHT", -2, -2)
+	sb:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -2, 2)
+	local thumb = sb:CreateTexture(nil, "OVERLAY")
+	thumb:SetColorTexture(1, 1, 1, 0.25)
+	thumb:SetSize(8, 36)
+	sb:SetThumbTexture(thumb)
+	sb:SetMinMaxValues(0, 0)
+	sb:SetValueStep(1)
+	sb:Hide()
+	sb:SetScript("OnValueChanged", function(_, v) page:SetVerticalScroll(v) end)
+	page:SetScript("OnScrollRangeChanged", function(_, _, yrange)
+		yrange = yrange or 0
+		sb:SetMinMaxValues(0, yrange)
+		sb:SetShown(yrange > 0)
+	end)
+	page:SetScript("OnVerticalScroll", function(_, off) sb:SetValue(off or 0) end)
+	page.stacker = builders[tab](content)
+	page.content = content
+	local st = page.stacker
+	content:SetHeight(math.max(10, math.max(-(st.y[0] or 0), -(st.y[1] or 0)) + 16, st.contentHeight or 0))
+	self.pages[tab] = page
+	return page
+end
+
 function O:Show(tab)
 	if not self.frame then self:Create() end
 	W:Backdrop(self.frame, "main")
 	tab = tab or self.current or "general"
-	for key, page in pairs(self.pages) do page:SetShown(key == tab) end
-	if not self.pages[tab] then
-		-- Each tab scrolls: settings grew past the window height (1.6.0 screenshots).
-		local page = CreateFrame("ScrollFrame", nil, self.frame)
-		page:SetPoint("TOPLEFT", 4, -66)
-		page:SetPoint("BOTTOMRIGHT", -4, 28)
-		local content = CreateFrame("Frame", nil, page)
-		content:SetSize(WIDTH - 24, 10)
-		page:SetScrollChild(content)
-		page:EnableMouseWheel(true)
-		page:SetScript("OnMouseWheel", function(sf, delta)
-			local top = sf:GetVerticalScrollRange() or 0
-			sf:SetVerticalScroll(math.min(top, math.max(0, (sf:GetVerticalScroll() or 0) - delta * 40)))
-		end)
-		local sb = CreateFrame("Slider", nil, page)
-		sb:SetOrientation("VERTICAL")
-		sb:SetWidth(8)
-		sb:SetPoint("TOPRIGHT", page, "TOPRIGHT", -2, -2)
-		sb:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -2, 2)
-		local thumb = sb:CreateTexture(nil, "OVERLAY")
-		thumb:SetColorTexture(1, 1, 1, 0.25)
-		thumb:SetSize(8, 36)
-		sb:SetThumbTexture(thumb)
-		sb:SetMinMaxValues(0, 0)
-		sb:SetValueStep(1)
-		sb:Hide()
-		sb:SetScript("OnValueChanged", function(_, v) page:SetVerticalScroll(v) end)
-		page:SetScript("OnScrollRangeChanged", function(_, _, yrange)
-			yrange = yrange or 0
-			sb:SetMinMaxValues(0, yrange)
-			sb:SetShown(yrange > 0)
-		end)
-		page:SetScript("OnVerticalScroll", function(_, off) sb:SetValue(off or 0) end)
-		page.stacker = builders[tab](content)
-		page.content = content
-		local st = page.stacker
-		content:SetHeight(math.max(10, math.max(-(st.y[0] or 0), -(st.y[1] or 0)) + 16, st.contentHeight or 0))
-		-- Some tabs place widgets outside the stacker (the column list): once laid out,
-		-- grow the content to the lowest child so nothing is unreachable.
+	-- 1.21.0: build every tab once up front, then fix the window size to the tallest
+	-- page. Switching tabs afterwards never resizes the window.
+	if not self.builtAll then
+		self.builtAll = true
+		for _, t in ipairs(TABS) do self:BuildPage(t[1]) end
+		self:FitOnce()
 		if C_Timer and C_Timer.After then
-			C_Timer.After(0.1, function()
-				local top, low = content:GetTop(), nil
-				if not top then return end
-				for _, child in ipairs({ content:GetChildren() }) do
-					local b = child.IsShown and child:IsShown() and child:GetBottom()
-					if b and (not low or b < low) then low = b end
-				end
-				if low and top - low + 16 > content:GetHeight() then content:SetHeight(top - low + 16) end
-				O:FitHeight()
-			end)
+			-- re-measure after layout so out-of-flow widgets (Columns list) are included
+			C_Timer.After(0.2, function() O:FitOnce() end)
 		end
-		self.pages[tab] = page
 	end
+	for key, page in pairs(self.pages) do page:SetShown(key == tab) end
 	for key, b in pairs(self.tabButtons) do b:SetActive(key == tab) end
 	self.current = tab
-	self:FitHeight()
 	self.frame:Show()
 end
 
