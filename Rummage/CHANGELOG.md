@@ -8,6 +8,10 @@ Every release is checked with an automated test suite before publishing.
 
 **New**
 - **Drag the window by its empty space**: click and drag anywhere in the empty area under the item list (or grid) to move the window — no need to grab the header. Locked windows stay put, and dragging while holding an item still moves the item, not the window.
+- **Ctrl + scroll wheel** anywhere over the window changes the text size (same range as the *Font size* setting in Appearance); plain scroll still scrolls the list.
+
+**Fixed**
+- The **Unequipped icon in the left sidebar** now actually renders — the texture used in 1.18.0 does not exist in this client, so the entry appeared blank. Rummage now ships its own swap-arrow icon (`Media/UnequippedArrow.tga`).
 
 ## 1.18.0 — 2026-12-06
 

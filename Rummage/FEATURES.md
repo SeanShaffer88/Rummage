@@ -187,7 +187,8 @@ and NDui themes read the installed suite's live colors and fonts;
 Minimal Dark, Parchment and Classic Tooltip extras. **Auto** picks
 the matching theme when a suite is installed. Fonts: theme
 default, built-in WoW fonts, or any LibSharedMedia font, with an
-optional class-colored accent.
+optional class-colored accent. Text size: *Font size* slider, or
+Ctrl + scroll wheel over the window (1.19.0).
 
 ## Integrations (all optional, auto-detected)
 

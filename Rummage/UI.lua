@@ -161,6 +161,11 @@ function UI:Create()
 	f:RegisterForDrag("LeftButton")
 	f:SetScript("OnDragStart", function(self) if not R.settings.locked then self:StartMoving() end end)
 	f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); UI:SavePosition() end)
+	-- 1.19.0: Ctrl+scroll anywhere else on the window also changes the text size
+	f:EnableMouseWheel(true)
+	f:SetScript("OnMouseWheel", function(_, delta)
+		if IsControlKeyDown and IsControlKeyDown() then UI:AdjustFontSize(delta > 0 and 1 or -1) end
+	end)
 	f:Hide()
 	f:SetScript("OnShow", function() UI:OnShow() end)
 	f:SetScript("OnHide", function() UI:OnHide() end)
@@ -417,6 +422,8 @@ function UI:CreateContent()
 	list:EnableMouseWheel(true)
 	list:SetClipsChildren(true)
 	list:SetScript("OnMouseWheel", function(_, delta)
+		-- 1.19.0: Ctrl+scroll changes the text size instead of scrolling
+		if IsControlKeyDown and IsControlKeyDown() then return UI:AdjustFontSize(delta > 0 and 1 or -1) end
 		UI:Scroll(-delta * (IsShiftKeyDown() and 10 or 3))
 	end)
 	list:SetScript("OnReceiveDrag", function() UI:DropCursorItem() end)
@@ -1191,6 +1198,16 @@ function UI:BuildDisplay()
 	local trackH = self.scroll:GetHeight() or 100
 	self.scrollThumb:SetHeight(max(20, trackH * min(1, visible / total)))
 	self.scroll:SetShown(maxOff > 0)
+end
+
+-- 1.19.0: Ctrl+scroll changes the font size within the Appearance "Font size" slider range.
+function UI:AdjustFontSize(dir)
+	local s = R.settings
+	local v = math.min(18, math.max(8, (s.fontSize or 12) + dir))
+	if v == s.fontSize then return end
+	s.fontSize = v
+	R:EachUI(function(w) w:ApplySkin() end)
+	R:RequestRefresh()
 end
 
 function UI:Scroll(delta)

@@ -145,7 +145,7 @@ In the list: Up/Down/Page Up/Page Down/Home/End select a row, Enter uses the ite
 The Bank opens in its own window next to Bags (each remembers its own position, size and scale). Drag an item from one window onto empty list space in the other, or right-click it, to move it across.
 
 
-Drag the header or the empty space under the item list to move the window (1.19.0). Drag the left, right or bottom edge to resize the window (up to 4000 x 2400); drag a bottom corner to scale it. Drag a column header's right edge to resize that column (Name too); double-click the edge to reset it.
+Drag the header or the empty space under the item list to move the window (1.19.0). Ctrl + scroll wheel over the window changes the text size (1.19.0). Drag the left, right or bottom edge to resize the window (up to 4000 x 2400); drag a bottom corner to scale it. Drag a column header's right edge to resize that column (Name too); double-click the edge to reset it.
 
 
 - Left/right-click, drag, Shift/Ctrl-click items exactly like Blizzard bags
