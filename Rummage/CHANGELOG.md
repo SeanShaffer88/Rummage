@@ -4,6 +4,20 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.23.0 — 2026-12-07
+
+**Improved**
+- **The Settings window got a full restyle in a dark navy and bronze look**: a flat deep-navy window with a double bronze frame line and diamond ornaments, the Rummage icon in the title bar, and a centered footer hint with a gold **Done** button (settings still apply as you change them).
+- The **tab rail** now has a panel behind it, taller buttons, and the **active tab is filled gold with dark text** — and the **tab icons are back** (see Fixed).
+- Every section sits on its own **slightly lighter card** with a bronze border, a gold bar on the left, a diamond beside the title and a line under it, so groups of options are easy to tell apart.
+- **Checkboxes are filled gold with a dark check** when on, and **sliders show a gold fill** up to a gold knob.
+
+**Fixed**
+- The Settings **tab icons never rendered**: their texture paths had doubled backslashes, so every icon was blank and the rail showed text only.
+- On the **Columns tab**, the *Reset widths* button and its tip overlapped the last column rows; the page now reports its full height.
+- On the **Appearance tab**, the colourblind legend note could overlap the *Dim characters* slider; note heights are now estimated from the wrapped text as well.
+- Long notes on the **About tab** now span the full width instead of wrapping mid-phrase in a narrow column.
+
 ## 1.22.0 — 2026-12-07
 
 **Improved**

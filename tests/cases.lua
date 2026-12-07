@@ -915,15 +915,44 @@ test("settings window has a left vertical icon tab rail, centered title, and con
     assert(b and b.icon, t .. " tab has an icon")
     local p, rel, _, x, y = b:GetPoint()
     if prev then
-      assert(p == "TOPLEFT" and rel == prev and x == 0 and y == -4, t .. " tab stacked below the previous one")
+      assert(p == "TOPLEFT" and rel == prev and x == 0 and y == -6, t .. " tab stacked below the previous one")
     else
-      assert(p == "TOPLEFT" and x == 10 and y == -40, "first tab at the top of the rail")
+      assert(p == "TOPLEFT" and x == 10 and y == -44, "first tab at the top of the rail")
     end
     prev = b
   end
   local _, _, _, px = R.Options.pages.general:GetPoint()
   assert(px == 178, "content page starts right of the 170px rail, got " .. tostring(px))
   assert(R.Options.hint and R.Options.hint:GetText() ~= "", "footer hint text present")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("settings window sections sit on cards and the window is polished with panels, rules and a logo", function()
+  local env, R = boot()
+  R.Options:Show("general")
+  env.__settle(3)
+  local f = R.Options.frame
+  assert(f.logo, "title bar shows the addon icon")
+  assert(f.titleRule and f.footerRule, "title and footer rules present")
+  assert(f.railBG and f.contentBG, "rail and content panels present")
+  assert(f.innerFrame, "window has the inner bronze frame line")
+  assert(f.titleDiamondL and f.titleDiamondR and f.footerDiamond, "title and footer diamond ornaments present")
+  assert(R.Options.doneButton, "gold Done button in the footer")
+  local colH = R.Options.pages.columns.content:GetHeight()
+  assert(colH > 400, "columns page height covers every row, got " .. tostring(colH))
+  for _, tab in ipairs({ "general", "appearance", "items", "about" }) do
+    R.Options:Show(tab)
+    local st = R.Options.pages[tab].stacker
+    assert(st.cards and #st.cards >= 1, tab .. " page has section cards")
+    for _, card in ipairs(st.cards) do
+      assert(card.bar and card.rule and card.diamond, tab .. " card has an accent bar, a header rule and a diamond")
+      assert(card:GetHeight() >= 30, tab .. " card grew to fit its section")
+    end
+  end
+  R.Options:Show("appearance")
+  local active = R.Options.tabButtons.appearance
+  assert(active.railBar and active.railBar:IsShown(), "active tab shows its accent bar")
+  assert(not R.Options.tabButtons.general.railBar:IsShown(), "inactive tabs hide their accent bar")
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
 

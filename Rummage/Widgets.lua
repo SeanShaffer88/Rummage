@@ -305,15 +305,19 @@ local buttons = {}
 
 local function ButtonColors(b)
 	local s = W:Skin()
-	local c = (b.active and s.buttonHover) or (b.hover and s.buttonHover) or s.button
+	local filled = b.active and b.fillActive
+	local c = filled and s.accent or ((b.active and s.buttonHover) or (b.hover and s.buttonHover) or s.button)
 	b:SetBackdropColor(c[1], c[2], c[3], c[4] or 1)
 	local e = b.active and { s.accent[1], s.accent[2], s.accent[3], 1 } or s.buttonBorder
 	b:SetBackdropBorderColor(e[1], e[2], e[3], e[4] or 1)
 	if b.text then
 		local t = b.active and s.accent or s.text
+		if filled then t = { 0.10, 0.08, 0.03 } end
 		if b.disabled then t = s.dim end
 		b.text:SetTextColor(t[1], t[2], t[3])
 	end
+	if b.icon and filled then b.icon:SetVertexColor(0.10, 0.08, 0.03, 1)
+	elseif b.icon then b.icon:SetVertexColor(1, 1, 1, 1) end
 	if b.icon then b.icon:SetDesaturated(b.disabled and true or false) end
 end
 
@@ -376,7 +380,22 @@ function W:Check(parent, label, get, set, tip)
 	text:SetJustifyH("LEFT")
 	if text.SetWordWrap then text:SetWordWrap(false) end
 	text:SetText(label)
-	function f:Update() mark:SetShown(get() and true or false) end
+	-- Reference-style checkbox: a filled accent-gold box with a dark check when on,
+	-- a dark box with a thin border when off.
+	function f:Update()
+		local on = get() and true or false
+		mark:SetShown(on)
+		local skin = W:Skin()
+		if on then
+			box:SetBackdropColor(skin.accent[1], skin.accent[2], skin.accent[3], 1)
+			box:SetBackdropBorderColor(skin.accent[1], skin.accent[2], skin.accent[3], 1)
+			mark:SetVertexColor(0.12, 0.09, 0.02, 1)
+		else
+			box:SetBackdropColor(0, 0, 0, 0.6)
+			box:SetBackdropBorderColor(skin.buttonBorder[1], skin.buttonBorder[2], skin.buttonBorder[3], 1)
+			mark:SetVertexColor(1, 1, 1, 1)
+		end
+	end
 	f:SetScript("OnClick", function(self) set(not get()); self:Update() end)
 	if tip then W:SetTooltip(f, label, tip) end
 	f:Update()
@@ -399,6 +418,22 @@ function W:Slider(parent, label, minV, maxV, step, get, set, fmt, width)
 	s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
 	local thumb = s:GetThumbTexture()
 	if thumb then thumb:SetSize(24, 24) end
+	-- Gold fill along the track up to the thumb, gold-tinted thumb (reference style).
+	local fill = s:CreateTexture(nil, "ARTWORK")
+	fill:SetTexture(WHITE)
+	local skin0 = W:Skin()
+	fill:SetVertexColor(skin0.accent[1], skin0.accent[2], skin0.accent[3], 0.9)
+	fill:SetPoint("TOPLEFT", 2, -3)
+	fill:SetHeight(4)
+	s.rumFill = fill
+	local function PaintFill(v)
+		local frac = (maxV > minV) and (v - minV) / (maxV - minV) or 0
+		frac = math.max(0, math.min(1, frac))
+		fill:SetWidth(math.max(1, frac * ((width or 220) - 24)))
+		local th = s:GetThumbTexture()
+		if th then th:SetVertexColor(1, 0.85, 0.35, 1) end
+	end
+	s.rumPaintFill = PaintFill
 	s:SetMinMaxValues(minV, maxV)
 	s:SetValueStep(step)
 	if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
@@ -407,6 +442,7 @@ function W:Slider(parent, label, minV, maxV, step, get, set, fmt, width)
 	end
 	s:SetScript("OnValueChanged", function(_, v)
 		v = math.floor(v / step + 0.5) * step
+		PaintFill(v)
 		if f.updating then return end
 		label_(v)
 		set(v)
@@ -415,6 +451,7 @@ function W:Slider(parent, label, minV, maxV, step, get, set, fmt, width)
 		self.updating = true
 		local v = get()
 		s:SetValue(v)
+		PaintFill(v)
 		label_(v)
 		self.updating = false
 	end

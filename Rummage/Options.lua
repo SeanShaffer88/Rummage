@@ -39,24 +39,71 @@ end
 ---------------------------------------------------------------------------
 -- Layout helper: places widgets top-down in two columns
 ---------------------------------------------------------------------------
+local WHITE = "Interface\\Buttons\\WHITE8x8"
+-- 1.23.0 reference look (SEAN's screenshots): deep navy-black window, slightly lighter
+-- slate cards, bronze borders, warm gold accents — applied to the Settings window
+-- chrome and section cards whatever suite theme is active.
+local PAL = {
+	bg = { 0.045, 0.06, 0.085, 0.98 }, panel = { 0.075, 0.095, 0.135, 1 },
+	card = { 0.10, 0.125, 0.175, 1 }, border = { 0.52, 0.42, 0.24, 1 },
+	accent = { 0.88, 0.70, 0.40, 1 },
+}
+local function Diamond(parent, size)
+	local t = parent:CreateTexture(nil, "ARTWORK")
+	t:SetTexture(WHITE)
+	t:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 1)
+	t:SetSize(size, size)
+	if t.SetRotation then t:SetRotation(math.pi / 4) end
+	return t
+end
+
 local function Stacker(parent)
-	local st = { y = { [0] = -8, [1] = -8 }, col = 0, widgets = {}, headers = {} }
+	local st = { y = { [0] = -8, [1] = -8 }, col = 0, widgets = {}, headers = {}, cards = {}, card = {} }
 	function st:Col(c) self.col = c end
+	-- 1.23.0: every section sits on its own card (solid panel + thin border + accent
+	-- bar on the left). The card is created by Header() BEFORE the section's widgets,
+	-- so the widgets draw above it, and Place() grows it as widgets are added.
+	function st:ExtendCard(bottomY)
+		local card = self.card[self.col]
+		if card then card:SetHeight(math.max(30, card.topY - bottomY + 8)) end
+	end
 	function st:Place(w, h, gap)
 		w:SetPoint("TOPLEFT", parent, "TOPLEFT", 12 + self.col * COL2, self.y[self.col])
 		self.y[self.col] = self.y[self.col] - (h or 22) - (gap or 4)
 		self.widgets[#self.widgets + 1] = w
+		self:ExtendCard(self.y[self.col] + (gap or 4))
 		return w
 	end
 	function st:Header(text)
+		self.y[self.col] = self.y[self.col] - 6
+		local card = CreateFrame("Frame", nil, parent, API.Backdrop)
+		card.topY = self.y[self.col]
+		card:SetPoint("TOPLEFT", parent, "TOPLEFT", 6 + self.col * COL2, card.topY)
+		card:SetWidth(COL2 - 12)
+		card:SetHeight(30)
+		W:Backdrop(card, "flat", PAL.card, { PAL.border[1], PAL.border[2], PAL.border[3], 0.55 })
+		card.bar = card:CreateTexture(nil, "ARTWORK")
+		card.bar:SetTexture(WHITE)
+		card.bar:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 1)
+		card.bar:SetPoint("TOPLEFT", 0, 0)
+		card.bar:SetPoint("BOTTOMLEFT", 0, 0)
+		card.bar:SetWidth(3)
+		card.rule = card:CreateTexture(nil, "ARTWORK")
+		card.rule:SetTexture(WHITE)
+		card.rule:SetVertexColor(PAL.border[1], PAL.border[2], PAL.border[3], 0.55)
+		card.rule:SetPoint("TOPLEFT", 12, -27)
+		card.rule:SetPoint("TOPRIGHT", -10, -27)
+		card.rule:SetHeight(1)
+		card.diamond = Diamond(card, 7)
+		card.diamond:SetPoint("TOPLEFT", 13, -10)
+		self.cards[#self.cards + 1] = card
+		self.card[self.col] = card
 		local fs = W:Text(parent, "title")
 		fs:SetText(text)
-		local skin = W:Skin()
-		fs:SetTextColor(skin.accent[1], skin.accent[2], skin.accent[3])
+		fs:SetTextColor(PAL.accent[1], PAL.accent[2], PAL.accent[3])
 		self.headers[#self.headers + 1] = fs
-		self.y[self.col] = self.y[self.col] - 4
-		fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 12 + self.col * COL2, self.y[self.col])
-		self.y[self.col] = self.y[self.col] - 20
+		fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 32 + self.col * COL2, card.topY - 7)
+		self.y[self.col] = card.topY - 34
 		return fs
 	end
 	function st:Check(label, key, tip, onChange, tbl)
@@ -85,14 +132,19 @@ local function Stacker(parent)
 		if tip then W:SetTooltip(b, tip, "Click: next  ·  Right-click: previous") end
 		return self:Place(b, 20, 6)
 	end
-	function st:Note(text)
+	function st:Note(text, wide)
 		local fs = W:Text(parent, "small")
-		fs:SetWidth(COL2 - 24)
+		local w = wide and (2 * COL2 - 24) or (COL2 - 24)
+		fs:SetWidth(w)
 		fs:SetWordWrap(true)
 		fs:SetJustifyH("LEFT")
 		fs:SetText(text)
 		fs:SetTextColor(0.65, 0.65, 0.65)
-		return self:Place(fs, fs:GetStringHeight() + 2, 6)
+		-- GetStringHeight() can under-report before the frame is first shown (the
+		-- Appearance legend note overlapped the next slider in game), so also estimate
+		-- the wrapped line count from the measured text width and take the larger.
+		local est = math.ceil((W:MeasureText(fs) or 0) / math.max(w, 1)) * ((R.settings.fontSize or 12) + 3)
+		return self:Place(fs, math.max(fs:GetStringHeight() + 2, est), 6)
 	end
 	return st
 end
@@ -414,7 +466,7 @@ builders.columns = function(p)
 				if not r then
 					r = CreateFrame("Frame", nil, p)
 					r:SetSize(WIDTH - 40, 22)
-					r:SetPoint("TOPLEFT", 12, -34 - (i - 1) * 24)
+					r:SetPoint("TOPLEFT", 12, -56 - (i - 1) * 24)
 					r.check = W:Check(r, "", function() return not cfg.hidden[r.key] end, function(v)
 						cfg.hidden[r.key] = (not v) or nil
 						R:EachUI(function(w) w:Layout() end)
@@ -441,6 +493,18 @@ r.width:SetText(col.flex and not cfg.widths[key] and "fills" or (R.Columns:Width
 		end
 	end
 	build()
+	-- The rows are placed outside the stacker, so publish the page height explicitly:
+	-- without it the Reset button anchored to the (short) content bottom and overlapped
+	-- the last column rows in game.
+	do
+		local n = 0
+		for _, key in ipairs(cfg.order) do
+			local col = R.Columns.byKey[key]
+			if col and (not col.available or col.available()) then n = n + 1 end
+		end
+		st.contentHeight = 56 + n * 24 + 44
+		p:SetHeight(st.contentHeight)
+	end
 	local reset = W:Button(p, "Reset widths", 100, 20, function() wipe(cfg.widths); build(); R:EachUI(function(w) w:Layout() end) end)
 	reset:SetPoint("BOTTOMLEFT", 12, 12)
 	local note = W:Text(p, "small")
@@ -462,7 +526,7 @@ builders.categories = function(p)
 			if not r then
 				r = CreateFrame("Frame", nil, p)
 				r:SetSize(WIDTH - 30, 24)
-				r:SetPoint("TOPLEFT", 12, -34 - (i - 1) * 26)
+				r:SetPoint("TOPLEFT", 12, -56 - (i - 1) * 26)
 				r.name = W:EditBox(r, 130, 20)
 				r.name:SetPoint("LEFT")
 				r.query = W:EditBox(r, 170, 20)
@@ -503,11 +567,11 @@ builders.categories = function(p)
 			r:Show()
 		end
 		add:ClearAllPoints()
-		add:SetPoint("TOPLEFT", 12, -38 - #R.db.categories * 26)
+		add:SetPoint("TOPLEFT", 12, -60 - #R.db.categories * 26)
 		help:ClearAllPoints()
 		help:SetPoint("TOPLEFT", add, "BOTTOMLEFT", 0, -10)
 		-- Help is a FontString, so GetChildren() cannot discover its lower edge.
-		local extent = 38 + #R.db.categories * 26 + 20 + 10 + help:GetStringHeight() + 16
+		local extent = 60 + #R.db.categories * 26 + 20 + 10 + help:GetStringHeight() + 16
 		st.contentHeight = extent
 		p.categoryExtent = extent
 		p:SetHeight(extent)
@@ -538,7 +602,7 @@ builders.about = function(p)
 	st:Note("A list-view bag and bank replacement for WoW Forever by Malikor. Licensed GPLv3.")
 	st:Header("Integrations detected")
 	st:Note(R.Integrations:Summary())
-	st:Note("Supported: Auctionator, TradeSkillMaster, Pawn, Can I Mog It?, Scrap, Syndicator, LibSharedMedia, LibDataBroker/LibDBIcon. Themes adapt to ElvUI, EllesmereUI, GW2 UI, Tukui and NDui.")
+	st:Note("Supported: Auctionator, TradeSkillMaster, Pawn, Can I Mog It?, Scrap, Syndicator, LibSharedMedia, LibDataBroker/LibDBIcon. Themes adapt to ElvUI, EllesmereUI, GW2 UI, Tukui and NDui.", true)
 	st:Header("Keybinds")
 	st:Note("Routed to Rummage: " .. (R.Hooks:BoundKeys() or "none"))
 	st:Header("Slash commands")
@@ -548,19 +612,19 @@ builders.about = function(p)
 	st:Place(expB, 20, 4)
 	local impB = W:Button(p, "Import settings...", COL2 - 30, 20, function() StaticPopup_Show("RUMMAGE_IMPORT_SETTINGS") end)
 	st:Place(impB, 20, 4)
-	st:Note("The string covers settings, columns, custom categories, auto-junk rules, keep quantities and context profile mappings. Action history stays local; favorites, junk marks and character caches are not included.")
+	st:Note("The string covers settings, columns, custom categories, auto-junk rules, keep quantities and context profile mappings. Action history stays local; favorites, junk marks and character caches are not included.", true)
 	st:Header("Mouse")
-	st:Note("Star column: left-click sets the star mark, middle-click or Ctrl+click clears, right-click picks one of the 8 markers\nAlt+click item: cycle favorite marker\nAlt+right-click item: toggle junk\nClick a bag icon: show only that bag  ·  right-click: empty it\nDrag items onto empty list space to drop them in a free slot")
+	st:Note("Star column: left-click sets the star mark, middle-click or Ctrl+click clears, right-click picks one of the 8 markers\nAlt+click item: cycle favorite marker\nAlt+right-click item: toggle junk\nClick a bag icon: show only that bag  ·  right-click: empty it\nDrag items onto empty list space to drop them in a free slot", true)
 	return st
 end
 
 local TABS = {
-	{ "general", R.L.tabGeneral, "Interface\\\\Icons\\\\INV_Misc_Note_02" },
-	{ "appearance", R.L.tabAppearance, "Interface\\\\Icons\\\\INV_Potion_51" },
-	{ "items", R.L.tabItems, "Interface\\\\Icons\\\\INV_Misc_Coin_02" },
-	{ "columns", R.L.tabColumns, "Interface\\\\Buttons\\\\UI-SortArrow" },
-	{ "categories", R.L.tabCategories, "Interface\\\\Icons\\\\INV_Misc_Bag_07" },
-	{ "about", R.L.tabAbout, "Interface\\\\Icons\\\\INV_Misc_QuestionMark" },
+	{ "general", R.L.tabGeneral, "Interface\\Icons\\INV_Misc_Note_02" },
+	{ "appearance", R.L.tabAppearance, "Interface\\Icons\\INV_Potion_51" },
+	{ "items", R.L.tabItems, "Interface\\Icons\\INV_Misc_Coin_02" },
+	{ "columns", R.L.tabColumns, "Interface\\Buttons\\UI-SortArrow" },
+	{ "categories", R.L.tabCategories, "Interface\\Icons\\INV_Misc_Bag_07" },
+	{ "about", R.L.tabAbout, "Interface\\Icons\\INV_Misc_QuestionMark" },
 }
 
 ---------------------------------------------------------------------------
@@ -592,16 +656,64 @@ function O:Create()
 	local close = W:Button(f, "X", 22, 22, function() f:Hide() end)
 	close:SetPoint("TOPRIGHT", -8, -8)
 
+	-- 1.23.0 polish: addon icon in the title bar, an accent rule under the title, solid
+	-- panels behind the tab rail and the content area, and rules above the footer.
+	f.logo = f:CreateTexture(nil, "ARTWORK")
+	f.logo:SetSize(22, 22)
+	f.logo:SetPoint("TOPLEFT", 10, -7)
+	f.logo:SetTexture("Interface\\AddOns\\Rummage\\Media\\Icon")
+	f.logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	local function Rule(vertical)
+		local t = f:CreateTexture(nil, "ARTWORK")
+		t:SetTexture(WHITE)
+		t:SetVertexColor(PAL.border[1], PAL.border[2], PAL.border[3], 0.8)
+		return t
+	end
+	f.titleRule = Rule()
+	f.titleRule:SetPoint("TOPLEFT", 8, -34)
+	f.titleRule:SetPoint("TOPRIGHT", -8, -34)
+	f.titleRule:SetHeight(1)
+	f.titleRule:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 0.55)
+	f.titleDiamondL = Diamond(f, 7)
+	f.titleDiamondL:SetPoint("TOP", -104, -10)
+	f.titleDiamondR = Diamond(f, 7)
+	f.titleDiamondR:SetPoint("TOP", 104, -10)
+	f.footerDiamond = Diamond(f, 7)
+	f.footerDiamond:SetPoint("BOTTOM", 0, 23)
+	f.footerRule = Rule()
+	f.footerRule:SetPoint("BOTTOMLEFT", 8, 26)
+	f.footerRule:SetPoint("BOTTOMRIGHT", -8, 26)
+	f.footerRule:SetHeight(1)
+	f.railBG = CreateFrame("Frame", nil, f, API.Backdrop)
+	f.railBG:SetPoint("TOPLEFT", 6, -38)
+	f.railBG:SetPoint("BOTTOMLEFT", 6, 30)
+	f.railBG:SetWidth(RAIL_W - 2)
+	W:Backdrop(f.railBG, "flat", PAL.panel, { PAL.border[1], PAL.border[2], PAL.border[3], 0.5 })
+	f.contentBG = CreateFrame("Frame", nil, f, API.Backdrop)
+	f.contentBG:SetPoint("TOPLEFT", RAIL_W + 4, -38)
+	f.contentBG:SetPoint("BOTTOMRIGHT", -6, 30)
+	W:Backdrop(f.contentBG, "flat", PAL.panel, { PAL.border[1], PAL.border[2], PAL.border[3], 0.5 })
+
 	self.tabButtons = {}
 	local prev
 	for _, t in ipairs(TABS) do
-		local b = W:Button(f, t[2], RAIL_W - 20, 24, function() O:Show(t[1]) end)
+		local b = W:Button(f, t[2], RAIL_W - 20, 30, function() O:Show(t[1]) end)
+		b.fillActive = true
 		b.icon = b:CreateTexture(nil, "ARTWORK")
-		b.icon:SetSize(16, 16)
-		b.icon:SetPoint("LEFT", 8, 0)
+		b.icon:SetSize(18, 18)
+		b.icon:SetPoint("LEFT", 10, 0)
 		b.icon:SetTexture(t[3])
+		-- 1.23.0: accent bar on the left edge of the active tab (SetActive already
+		-- recolors the border and label; the bar makes the selection unmissable).
+		b.railBar = b:CreateTexture(nil, "ARTWORK")
+		b.railBar:SetTexture(WHITE)
+		b.railBar:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 1)
+		b.railBar:SetPoint("TOPLEFT", 0, 0)
+		b.railBar:SetPoint("BOTTOMLEFT", 0, 0)
+		b.railBar:SetWidth(3)
+		b.railBar:Hide()
 		if b.text then b.text:ClearAllPoints(); b.text:SetPoint("LEFT", b.icon, "RIGHT", 8, 0) end
-		if prev then b:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -4) else b:SetPoint("TOPLEFT", 10, -40) end
+		if prev then b:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -6) else b:SetPoint("TOPLEFT", 10, -44) end
 		prev = b
 		self.tabButtons[t[1]] = b
 	end
@@ -609,10 +721,45 @@ function O:Create()
 	self.reloadNote:SetPoint("BOTTOMRIGHT", -14, 10)
 	self.reloadNote:SetTextColor(1, 0.4, 0.4)
 	self.hint = W:Text(f, "small")
-	self.hint:SetPoint("BOTTOMLEFT", 14, 10)
+	self.hint:SetPoint("BOTTOM", 0, 10)
+	self.hint:SetJustifyH("CENTER")
 	self.hint:SetTextColor(0.6, 0.6, 0.6)
 	self.hint:SetText("Customize how Rummage works and looks in game.")
+	-- Settings apply as you change them, so the footer action is a gold Done button
+	-- (reference layout) rather than an Apply button.
+	local done = W:Button(f, "Done", 92, 22, function() f:Hide() end)
+	done.fillActive = true
+	done:SetActive(true)
+	done:SetPoint("BOTTOMRIGHT", -12, 32)
+	self.doneButton = done
 	self.pages = {}
+	self:ApplyChrome()
+end
+
+-- 1.23.0: the Settings window always wears the reference chrome (flat navy + bronze),
+-- not the active suite theme's frame style. Cards/rail/panels use the same palette.
+function O:ApplyChrome()
+	local f = self.frame
+	if not f then return end
+	if f.rumNineSlice then f.rumNineSlice:Hide() end
+	if f.rumBG then f.rumBG:Hide() end
+	if not f.SetBackdrop then
+		if BackdropTemplateMixin then Mixin(f, BackdropTemplateMixin) else return end
+	end
+	f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+	f:SetBackdropColor(PAL.bg[1], PAL.bg[2], PAL.bg[3], PAL.bg[4])
+	f:SetBackdropBorderColor(PAL.border[1], PAL.border[2], PAL.border[3], 1)
+	if not f.innerFrame then
+		f.innerFrame = CreateFrame("Frame", nil, f, API.Backdrop)
+		f.innerFrame:SetPoint("TOPLEFT", 5, -5)
+		f.innerFrame:SetPoint("BOTTOMRIGHT", -5, 5)
+		f.innerFrame:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
+	end
+	W:Backdrop(f.innerFrame, "flat", { 0, 0, 0, 0 }, { PAL.border[1], PAL.border[2], PAL.border[3], 0.45 })
+	if f.railBG then W:Backdrop(f.railBG, "flat", PAL.panel, { PAL.border[1], PAL.border[2], PAL.border[3], 0.5 }) end
+	if f.contentBG then W:Backdrop(f.contentBG, "flat", PAL.panel, { PAL.border[1], PAL.border[2], PAL.border[3], 0.5 }) end
+	if f.titleRule then f.titleRule:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 0.55) end
+	if f.footerRule then f.footerRule:SetVertexColor(PAL.border[1], PAL.border[2], PAL.border[3], 0.8) end
 end
 
 function O:NeedReload()
@@ -650,13 +797,21 @@ end
 function O:Rebuild()
 	if not self.frame then return end
 	W:InvalidateTheme()
-	W:Backdrop(self.frame, "main")
+	self:ApplyChrome()
 	W:RefreshButtons()
 	local skin = W:Skin()
+	for _, b in pairs(self.tabButtons or {}) do
+		if b.railBar then b.railBar:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 1) end
+	end
 	for _, page in pairs(self.pages) do
 		local st = page.stacker
 		if st then
-			for _, fs in ipairs(st.headers) do fs:SetTextColor(skin.accent[1], skin.accent[2], skin.accent[3]) end
+			for _, card in ipairs(st.cards or {}) do
+				W:Backdrop(card, "flat", PAL.card, { PAL.border[1], PAL.border[2], PAL.border[3], 0.55 })
+				if card.bar then card.bar:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 1) end
+				if card.rule then card.rule:SetVertexColor(PAL.border[1], PAL.border[2], PAL.border[3], 0.55) end
+			end
+			for _, fs in ipairs(st.headers) do fs:SetTextColor(PAL.accent[1], PAL.accent[2], PAL.accent[3]) end
 			for _, w in ipairs(st.widgets) do
 				if w.Update then w:Update() end
 			end
@@ -708,6 +863,7 @@ end
 function O:Show(tab)
 	if not self.frame then self:Create() end
 	W:Backdrop(self.frame, "main")
+	self:ApplyChrome()
 	tab = tab or self.current or "general"
 	-- 1.21.0: build every tab once up front, then fix the window size to the tallest
 	-- page. Switching tabs afterwards never resizes the window.
@@ -721,7 +877,10 @@ function O:Show(tab)
 		end
 	end
 	for key, page in pairs(self.pages) do page:SetShown(key == tab) end
-	for key, b in pairs(self.tabButtons) do b:SetActive(key == tab) end
+	for key, b in pairs(self.tabButtons) do
+		b:SetActive(key == tab)
+		if b.railBar then b.railBar:SetShown(key == tab) end
+	end
 	self.current = tab
 	self.frame:Show()
 end
