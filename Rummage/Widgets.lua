@@ -74,6 +74,13 @@ W.themes = {
 		accent = { 0.4, 0.75, 1 }, button = { 0, 0, 0, 0.5 }, buttonHover = { 1, 1, 1, 0.1 },
 		buttonBorder = { 0, 0, 0, 1 }, text = { 1, 1, 1 }, dim = { 0.65, 0.65, 0.65 },
 	},
+	Midnight = {
+		label = "Midnight Bronze", style = "flat", pad = 6,
+		bg = { 0.045, 0.06, 0.085, 1 }, border = { 0.52, 0.42, 0.24, 1 },
+		panel = { 0.10, 0.125, 0.175, 0.9 }, rowAlt = { 1, 1, 1, 0.03 }, hover = { 0.88, 0.70, 0.40, 0.10 },
+		accent = { 0.88, 0.70, 0.40 }, button = { 0.075, 0.095, 0.135, 1 }, buttonHover = { 0.14, 0.17, 0.24, 1 },
+		buttonBorder = { 0.52, 0.42, 0.24, 1 }, text = { 0.95, 0.94, 0.90 }, dim = { 0.62, 0.62, 0.60 },
+	},
 	Dark = {
 		label = "Minimal Dark", style = "flat", pad = 6,
 		bg = { 0.05, 0.05, 0.06, 1 }, border = { 0.22, 0.22, 0.25, 1 },
@@ -96,7 +103,7 @@ W.themes = {
 		buttonBorder = { 0.4, 0.4, 0.45, 1 }, text = { 1, 1, 1 }, dim = { 0.65, 0.65, 0.68 },
 	},
 }
-W.themeOrder = { "Auto", "Forever", "ElvUI", "EllesmereUI", "GW2 UI", "Tukui", "NDui", "Dark", "Parchment", "Classic" }
+W.themeOrder = { "Auto", "Midnight", "Forever", "ElvUI", "EllesmereUI", "GW2 UI", "Tukui", "NDui", "Dark", "Parchment", "Classic" }
 
 -- Name of the theme "Auto" resolves to.
 function W:AutoTheme()
@@ -104,7 +111,7 @@ function W:AutoTheme()
 		local t = self.themes[name]
 		if t.suite and API.IsAddOnLoaded and API.IsAddOnLoaded(t.suite) then return name end
 	end
-	return "Forever"
+	return "Midnight"
 end
 
 function W:ThemeName()
@@ -306,7 +313,7 @@ local buttons = {}
 local function ButtonColors(b)
 	local s = W:Skin()
 	local filled = b.active and b.fillActive
-	local c = filled and s.accent or ((b.active and s.buttonHover) or (b.hover and s.buttonHover) or s.button)
+	local c = filled and (b.fillColor or s.accent) or ((b.active and s.buttonHover) or (b.hover and s.buttonHover) or s.button)
 	b:SetBackdropColor(c[1], c[2], c[3], c[4] or 1)
 	local e = b.active and { s.accent[1], s.accent[2], s.accent[3], 1 } or s.buttonBorder
 	b:SetBackdropBorderColor(e[1], e[2], e[3], e[4] or 1)
@@ -316,8 +323,7 @@ local function ButtonColors(b)
 		if b.disabled then t = s.dim end
 		b.text:SetTextColor(t[1], t[2], t[3])
 	end
-	if b.icon and filled then b.icon:SetVertexColor(0.10, 0.08, 0.03, 1)
-	elseif b.icon then b.icon:SetVertexColor(1, 1, 1, 1) end
+	if b.icon then b.icon:SetVertexColor(1, 1, 1, 1) end
 	if b.icon then b.icon:SetDesaturated(b.disabled and true or false) end
 end
 

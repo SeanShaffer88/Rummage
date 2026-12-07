@@ -893,7 +893,7 @@ test("settings window has one fixed size fitted to the tallest tab; switching ta
     assert(page and page.content, tab .. " page not built")
     maxH = math.max(maxH, page.content:GetHeight())
   end
-  local expected = math.max(300, math.min(math.min(1000, 1080 - 60), maxH + 94))
+  local expected = math.max(300, math.min(math.min(1000, 1080 - 60), maxH + 80))
   assert(f:GetHeight() == expected, "window height " .. tostring(f:GetHeight()) .. " != " .. expected)
   for _, tab in ipairs({ "appearance", "items", "columns", "categories", "about", "general" }) do
     R.Options:Show(tab)
@@ -924,6 +924,21 @@ test("settings window has a left vertical icon tab rail, centered title, and con
   local _, _, _, px = R.Options.pages.general:GetPoint()
   assert(px == 178, "content page starts right of the 170px rail, got " .. tostring(px))
   assert(R.Options.hint and R.Options.hint:GetText() ~= "", "footer hint text present")
+  assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+test("settings titles and notes are children of their cards, and Midnight Bronze is the Auto theme", function()
+  local env, R = boot()
+  R.Options:Show("about")
+  env.__settle(3)
+  local st = R.Options.pages.about.stacker
+  assert(st.headers[1]:GetParent() == st.cards[1], "section title is a child of its card (frames cover parent font strings)")
+  assert(st.cards[1]:GetWidth() > 600, "about cards span the full content width")
+  local W = R.Widgets
+  assert(W.themes.Midnight and W.themes.Midnight.label == "Midnight Bronze", "Midnight Bronze theme exists")
+  assert(W:AutoTheme() == "Midnight", "Auto falls back to Midnight Bronze so the main window matches Settings")
+  local b = R.Options.tabButtons.general
+  assert(b.fillColor, "tab buttons fill with the bronze palette color")
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
 

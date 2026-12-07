@@ -15,7 +15,7 @@ local RAIL_W = 170         -- 1.22.0: left vertical tab rail width
 -- 1.21.0: the window has ONE fixed size, measured once from the tallest tab so every
 -- tab fits on one page (CHROME_H = tab row 66 + bottom margin 28); the scrollbar only
 -- appears if even the tallest tab exceeds the screen cap.
-local CHROME_H = 94
+local CHROME_H = 80
 local MIN_H, MAX_H = 300, 1000
 
 local function S() return R.settings end
@@ -75,11 +75,11 @@ local function Stacker(parent)
 		return w
 	end
 	function st:Header(text)
-		self.y[self.col] = self.y[self.col] - 6
+		self.y[self.col] = self.y[self.col] - 3
 		local card = CreateFrame("Frame", nil, parent, API.Backdrop)
 		card.topY = self.y[self.col]
 		card:SetPoint("TOPLEFT", parent, "TOPLEFT", 6 + self.col * COL2, card.topY)
-		card:SetWidth(COL2 - 12)
+		card:SetWidth(self.wideCards and (2 * COL2 - 12) or (COL2 - 12))
 		card:SetHeight(30)
 		W:Backdrop(card, "flat", PAL.card, { PAL.border[1], PAL.border[2], PAL.border[3], 0.55 })
 		card.bar = card:CreateTexture(nil, "ARTWORK")
@@ -91,19 +91,21 @@ local function Stacker(parent)
 		card.rule = card:CreateTexture(nil, "ARTWORK")
 		card.rule:SetTexture(WHITE)
 		card.rule:SetVertexColor(PAL.border[1], PAL.border[2], PAL.border[3], 0.55)
-		card.rule:SetPoint("TOPLEFT", 12, -27)
-		card.rule:SetPoint("TOPRIGHT", -10, -27)
+		card.rule:SetPoint("TOPLEFT", 12, -24)
+		card.rule:SetPoint("TOPRIGHT", -10, -24)
 		card.rule:SetHeight(1)
 		card.diamond = Diamond(card, 7)
 		card.diamond:SetPoint("TOPLEFT", 13, -10)
 		self.cards[#self.cards + 1] = card
 		self.card[self.col] = card
-		local fs = W:Text(parent, "title")
+		-- The title MUST be a child of the card: frames draw above their parent's
+		-- font strings, so a content-parented title is hidden behind the card.
+		local fs = W:Text(card, "title")
 		fs:SetText(text)
 		fs:SetTextColor(PAL.accent[1], PAL.accent[2], PAL.accent[3])
 		self.headers[#self.headers + 1] = fs
-		fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 32 + self.col * COL2, card.topY - 7)
-		self.y[self.col] = card.topY - 34
+		fs:SetPoint("TOPLEFT", card, "TOPLEFT", 26, -6)
+		self.y[self.col] = card.topY - 31
 		return fs
 	end
 	function st:Check(label, key, tip, onChange, tbl)
@@ -133,7 +135,10 @@ local function Stacker(parent)
 		return self:Place(b, 20, 6)
 	end
 	function st:Note(text, wide)
-		local fs = W:Text(parent, "small")
+		-- Notes are font strings too: parent them to the current card (when there is
+		-- one) or the card background covers them — the 1.23.0 About tab lost most
+		-- of its text this way. Anchoring stays in content coordinates.
+		local fs = W:Text(self.card[self.col] or parent, "small")
 		local w = wide and (2 * COL2 - 24) or (COL2 - 24)
 		fs:SetWidth(w)
 		fs:SetWordWrap(true)
@@ -452,6 +457,7 @@ end
 
 builders.columns = function(p)
 	local st = Stacker(p)
+	st.wideCards = true
 	st:Header("Columns (order top to bottom = left to right)")
 	local cfg = S().columns
 	local rows = {}
@@ -516,6 +522,7 @@ end
 
 builders.categories = function(p)
 	local st = Stacker(p)
+	st.wideCards = true
 	st:Header("Custom categories")
 	local rows = {}
 	local add, help
@@ -598,6 +605,7 @@ end
 
 builders.about = function(p)
 	local st = Stacker(p)
+	st.wideCards = true
 	st:Header("Rummage " .. R.version)
 	st:Note("A list-view bag and bank replacement for WoW Forever by Malikor. Licensed GPLv3.")
 	st:Header("Integrations detected")
@@ -622,7 +630,7 @@ local TABS = {
 	{ "general", R.L.tabGeneral, "Interface\\Icons\\INV_Misc_Note_02" },
 	{ "appearance", R.L.tabAppearance, "Interface\\Icons\\INV_Potion_51" },
 	{ "items", R.L.tabItems, "Interface\\Icons\\INV_Misc_Coin_02" },
-	{ "columns", R.L.tabColumns, "Interface\\Buttons\\UI-SortArrow" },
+	{ "columns", R.L.tabColumns, "Interface\\Icons\\INV_Misc_Gear_01" },
 	{ "categories", R.L.tabCategories, "Interface\\Icons\\INV_Misc_Bag_07" },
 	{ "about", R.L.tabAbout, "Interface\\Icons\\INV_Misc_QuestionMark" },
 }
@@ -699,6 +707,7 @@ function O:Create()
 	for _, t in ipairs(TABS) do
 		local b = W:Button(f, t[2], RAIL_W - 20, 30, function() O:Show(t[1]) end)
 		b.fillActive = true
+		b.fillColor = PAL.accent
 		b.icon = b:CreateTexture(nil, "ARTWORK")
 		b.icon:SetSize(18, 18)
 		b.icon:SetPoint("LEFT", 10, 0)
@@ -727,10 +736,11 @@ function O:Create()
 	self.hint:SetText("Customize how Rummage works and looks in game.")
 	-- Settings apply as you change them, so the footer action is a gold Done button
 	-- (reference layout) rather than an Apply button.
-	local done = W:Button(f, "Done", 92, 22, function() f:Hide() end)
+	local done = W:Button(f, "Done", 92, 20, function() f:Hide() end)
 	done.fillActive = true
+	done.fillColor = PAL.accent
 	done:SetActive(true)
-	done:SetPoint("BOTTOMRIGHT", -12, 32)
+	done:SetPoint("BOTTOMRIGHT", -12, 4)
 	self.doneButton = done
 	self.pages = {}
 	self:ApplyChrome()
@@ -823,8 +833,8 @@ function O:BuildPage(tab)
 	-- Each tab is a scroll frame: the window is sized once to the tallest tab (1.21.0),
 	-- so normally nothing scrolls; the scrollbar only appears past the screen cap.
 	local page = CreateFrame("ScrollFrame", nil, self.frame)
-	page:SetPoint("TOPLEFT", RAIL_W + 8, -66)
-	page:SetPoint("BOTTOMRIGHT", -4, 28)
+	page:SetPoint("TOPLEFT", RAIL_W + 8, -56)
+	page:SetPoint("BOTTOMRIGHT", -4, 24)
 	local content = CreateFrame("Frame", nil, page)
 	content:SetSize(WIDTH - RAIL_W - 24, 10)
 	page:SetScrollChild(content)

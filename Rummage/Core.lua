@@ -352,7 +352,7 @@ R.defaults = {
 	fontSize = 12,
 	font = "",              -- "" = theme font; otherwise a LibSharedMedia/built-in font name
 	rowHeight = 22,
-	skin = "Auto",          -- Auto picks the theme of a detected UI suite, else Forever
+	skin = "Auto",          -- Auto picks the theme of a detected UI suite, else Midnight Bronze
 	classAccent = false,
 	locked = false,
 	takeoverKeybinds = true,

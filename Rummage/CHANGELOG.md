@@ -4,6 +4,17 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.24.0 — 2026-12-07
+
+**New**
+- **The main Rummage windows now wear the same navy-and-bronze look as Settings**: a new theme, **Midnight Bronze**, joins the theme list, and *Theme: Auto* now falls back to it when no other UI suite is detected (pick any other theme in Appearance if you prefer the old look).
+
+**Fixed**
+- **Section titles are back in Settings**: the card backgrounds were covering the title text (frames draw above their parent's text), so titles and notes are now drawn on the cards themselves. The **About tab** was hit hardest — most of its text was hidden — and its cards now span the full width.
+- The **active tab and the Done button** now fill with the bronze palette color instead of bright yellow, and the active tab's icon keeps its real colors.
+- The **Columns tab icon** is now a gear instead of a bare arrow.
+- Settings is a little more compact, so the tallest tab fits the window again without scrolling, and the **Done button** no longer overlaps the options area.
+
 ## 1.23.0 — 2026-12-07
 
 **Improved**
