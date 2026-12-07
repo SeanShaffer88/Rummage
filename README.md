@@ -46,6 +46,11 @@ player guide in [Rummage/README.md](Rummage/README.md), and what changed in
 <td><img src="screenshots/grid-view.jpg" alt="Rummage inventory grid view" width="400"></td>
 <td><img src="screenshots/settings-general.jpg" alt="Rummage General settings" width="400"></td>
 </tr>
+<tr><th>List view — item rows</th><th>Settings window</th></tr>
+<tr>
+<td><img src="screenshots/list-view-items.jpg" alt="Rummage Bags window list with item rows" width="400"></td>
+<td><img src="screenshots/settings-window.jpg" alt="Rummage Settings window with the General tab" width="400"></td>
+</tr>
 </table>
 
 ## Install
