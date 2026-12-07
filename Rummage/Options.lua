@@ -11,6 +11,10 @@ R.Options = O
 local W
 local WIDTH, HEIGHT = 560, 600
 local COL2 = 280
+-- 1.20.0: the window re-fits its height to the visible tab so all options are on one
+-- page (CHROME_H = tab row 66 + bottom margin 28); the scrollbar remains past MAX_H.
+local CHROME_H = 94
+local MIN_H, MAX_H = 300, 860
 
 local function S() return R.settings end
 -- Sliders fire OnValueChanged continuously while dragged; re-skinning the main window on
@@ -599,6 +603,15 @@ function O:NeedReload()
 	if self.reloadNote then self.reloadNote:SetText("Some changes need /reload") end
 end
 
+-- 1.20.0: size the window to the visible tab's content so no scrolling is needed.
+function O:FitHeight()
+	local f = self.frame
+	local page = self.current and self.pages[self.current]
+	if not f or not page or not page.content then return end
+	local ch = page.content:GetHeight() or 0
+	f:SetHeight(math.max(MIN_H, math.min(MAX_H, ch + CHROME_H)))
+end
+
 -- Refreshes every built page in place (theme colors, labels, values). Pages are never
 -- rebuilt: WoW frames can't be destroyed, so rebuilding leaked every widget each time.
 function O:Rebuild()
@@ -670,12 +683,14 @@ function O:Show(tab)
 					if b and (not low or b < low) then low = b end
 				end
 				if low and top - low + 16 > content:GetHeight() then content:SetHeight(top - low + 16) end
+				O:FitHeight()
 			end)
 		end
 		self.pages[tab] = page
 	end
 	for key, b in pairs(self.tabButtons) do b:SetActive(key == tab) end
 	self.current = tab
+	self:FitHeight()
 	self.frame:Show()
 end
 
