@@ -4,6 +4,11 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.21.0 — 2026-12-07
+
+**Improved**
+- **The Settings window no longer changes size when you switch tabs.** All tabs are measured once when the window opens, and the window is given one fixed size that fits the tallest tab — every option on every page is visible without scrolling. The window is also wider now, so long option labels are no longer cut off with "...".
+
 ## 1.20.0 — 2026-12-07
 
 **Improved**
