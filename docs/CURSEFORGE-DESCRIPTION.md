@@ -1,38 +1,29 @@
-# CurseForge description — paste-ready for Rummage 1.15.0
+# CurseForge description — paste-ready for Rummage 1.28.0
 
-Source of truth: `Rummage/DESCRIPTION.md` (merged in #25, shipped with the
-addon). CurseForge project: https://www.curseforge.com/wow/addons/rummage
+Source of truth: `Rummage/DESCRIPTION.md`. CurseForge project: https://www.curseforge.com/wow/addons/rummage
 (project ID 1747381). Paste the block below into the project's Description
 field (CurseForge markup), replacing the current text. Keep the gallery
 images as they are.
 
 ---
 
-[h1]Everything you own, in one sortable table.[/h1]
-[b]List-view bag & bank replacement for WoW Forever — by Malikor.[/b]
+[h1]A simple way to manage your bags in WoW Forever[/h1]
+[b]List-view bag & bank replacement — by Malikor.[/b] Find things fast, see what items are worth, keep up with your other characters, and sell unwanted items with one click.
 
-Your bags are a database. Why read them as a grid of icons? Rummage puts
-every item you own — bags, bank, reagent bank and void storage where the
-client provides them, guild bank, mailbox, and every alt — into a single
-sortable table with full names, item level, vendor and auction value,
-binding, expansion, and when you found it. Bagnon, BetterBags and AdiBags
-show icons; Rummage shows your inventory.
-
-[h2]What makes it different[/h2]
+[h2]Features[/h2]
 [list]
-[*] [b]One list, not a grid.[/b] Sort and filter everything by clicking column headers. Only Sorted also has a list view — Rummage's search language and junk tools go further.
-[*] [b]Find anything instantly.[/b] Search with a real query language: [i]ilvl>20[/i], [i]q>=uncommon[/i], [i]ah>50s[/i], [i]#fav[/i], [i]exp:wrath[/i], [i]tooltip:"soulbound"[/i], AND / OR / NOT. Build custom categories from searches or by dropping items onto them; pin what matters first within each category.
-[*] [b]Every character, one search.[/b] Bags, bank, mail and gold of all your alts, cached and searchable from anywhere. Tooltips show how many of an item each character holds.
-[*] [b]Junk sells itself — safely.[/b] Greys plus up to 8 of your own rules, one click to sell, with confirmations, a sale log and one-click buyback. Favorites are never sold.
-[/list]
-
-[h2]Also included[/h2]
-[list]
-[*] Grid view as an alternative, category sections, saved searches, and full controller (gamepad) navigation.
-[*] Upgrade popups that offer one-click Equip when you loot something better (Pawn-powered when installed).
-[*] Named role/profession kits, restock targets and bank forecasts.
-[*] Profiles and one-string export/import of your whole setup.
-[*] Optional integrations: Auctionator, TradeSkillMaster, Pawn, Can I Mog It?, Scrap, Syndicator. Themes for ElvUI, Tukui, NDui, GW2_UI and EllesmereUI.
+[*] Browse your bags, bank, and guild storage from one place — each in its own window, side by side, with the same category and search in all of them.
+[*] Find items by name or words you remember, with a search language ([i]ilvl>20[/i], [i]q>=uncommon[/i], [i]#fav[/i], AND / OR / NOT) and your last searches one click away.
+[*] Choose a clear list or picture view; sort items your way by clicking column headers (middle-click a header to change the grouping).
+[*] Make your own groups from searches or by dropping items onto them, and arrange them as you like — one, two or three category bars, left or right.
+[*] Spot new finds (green bar) and gear you just unequipped (amber bar), each with its own automatic category.
+[*] Check what your other characters have — bags, bank, mail and gold of every alt, cached and searchable from anywhere, with counts on every tooltip.
+[*] See what an item is worth, how strong it is, and when you found it.
+[*] Mark favorites with 8 icons (left-click the star, right-click to pick one) and unwanted items; sell unwanted items quickly and safely, with confirmations, a sale log and one-click buyback.
+[*] Move items between bags and storage, combine matching piles, or empty a bag — the bank only accepts items while its window is open.
+[*] Spot gear that may be better with upgrade popups and one-click Equip.
+[*] Call a random pet or favorite mount.
+[*] Settings in plain dropdowns, full keyboard and controller (gamepad) navigation, profiles with one-string export/import, themes, and optional Auctionator / TSM / Pawn / Can I Mog It? / Scrap / Syndicator integration.
 [/list]
 
 [h2]Install[/h2]
