@@ -74,6 +74,20 @@ local function BagButtonOnEnter(self)
 	GameTooltip:SetOwner(self, "ANCHOR_TOP")
 	local c = UI:Char()
 	local rec = c.containers[bag]
+	-- 1.18.0: the keyring always labels itself "Keyring" (it previously fell through to
+	-- the equipped-item tooltip, which could read "Bank")
+	if API.KEYRING and bag == API.KEYRING then
+		GameTooltip:SetText("Keyring")
+		if rec then
+			local used = 0
+			for _ in pairs(rec.slots) do used = used + 1 end
+			GameTooltip:AddLine(format("%d / %d keys", used, rec.size or 0), 0.8, 0.8, 0.8)
+		end
+		GameTooltip:AddLine("Click: show only the keyring", 0.6, 0.6, 0.6)
+		if UI:Interactive() then GameTooltip:AddLine("Right-click: empty the keyring", 0.6, 0.6, 0.6) end
+		GameTooltip:Show()
+		return
+	end
 	if API.IsGuildBag(bag) then
 		GameTooltip:SetText(rec and rec.name or API.BagLabel(bag))
 		if rec then
@@ -140,6 +154,14 @@ end
 
 function UI:UpdateBagBar()
 	for _, b in ipairs(self.bagButtons) do b:Hide() end
+	-- 1.18.0: the bag icon strip is optional; the "xx/yy free" text (red when nearly
+	-- full) stays either way
+	if not R.settings.showBagBar then
+		self.bagBar:SetShown(false)
+		self.bagBar:SetWidth(1)
+		return
+	end
+	self.bagBar:SetShown(true)
 	local c = self:Char()
 	local list = self:BagList()
 	local x, n = 0, 0

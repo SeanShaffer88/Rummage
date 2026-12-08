@@ -1,8 +1,33 @@
-# Changelog
-
 What changed in each version of Rummage, newest first, written in plain language.
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
+
+## 1.28.0 — 2026-12-07
+
+Second player feedback round (tcurse), rebased on 1.27.0.
+
+**New**
+- **Dropdown option pickers** in Settings: Theme, Font, Group by, View, Category columns,
+  Category rail and the guild-bank pickers open a full list on click (current option checked)
+  instead of left-click next / right-click previous.
+- **Middle-click a column header** in the main window cycles the Group by mode.
+- **Favorite marker picker as a grid**: right-click the star column shows the item name, the 8
+  raid icons in a 4x2 grid and a "Clear mark" line at the bottom.
+- **Toggleable rarity visuals** (Appearance): "Rarity-colored edge bar on list rows" and
+  "Rarity-colored border on item icons" — the item name keeps its rarity color either way.
+- **Footer bag strip is toggleable** (General): "Show the bag icons and xx/yy free in the
+  footer"; the "xx/yy free" text stays and turns red when bags are nearly full.
+- **"Hide keys unless Keys category or keyring bag is selected"** (Appearance).
+- The keyring bag button always uses the Keys category icon and its tooltip says "Keyring".
+
+**Changed**
+- With "Sync category and search across open windows" on, closing the main Bags window now
+  closes the Bank and Guild Bank windows too.
+
+**Verification**
+- 187 offline Lua 5.1 cases pass, including new cases for middle-click grouping, the marker
+  grid popup, rarity visual toggles, the bag-strip toggle, keyring label/icon, hide-keys
+  filtering, dropdown pickers and sync close-all.
 
 ## 1.27.0 — 2026-12-07
 
@@ -90,227 +115,3 @@ Follow-up from player feedback (tcurse).
 
 **Changed**
 - The old checkbox *Clear "new" marks when closed* is now a slider: **Keep "new" marks for** (General settings, 0–10). `0` means "when the window closes", which matches the old default. Higher values keep the green "new" bar for that many window closes. Hovering an item still clears its mark right away. (The old checkbox cleared marks when the window was closed — not when you switched categories in the sidebar.)
-
-## 1.17.0 — 2026-12-06
-
-Player feedback round (tcurse).
-
-**New**
-- **Favorite markers with the mouse**: in the star column, left-click sets the star, middle-click or Ctrl+click clears it, and right-click opens a picker with all 8 raid markers. Alt+click on the item still cycles through them.
-- **Unequipped category**: gear that just left an equipment slot is listed automatically in a new sidebar category (searchable with `#unequipped`). The mark lasts a configurable number of times you open and close your bags (General → "Keep unequipped marks for", default 3, 0 = off). Re-equipping clears it instantly. The Appearance setting **Unequipped items on top** pins these items at the top of the sorted list.
-- **Sync across open windows**: clicking a category or typing a search in one Rummage window (Bags, Bank, Guild Bank, another character) now applies to the others too (General → "Sync category and search across open windows", on by default).
-- **Controller prompts**: a new General setting hides all "B: Back" hints and the Focus button if you don't want them; gamepad navigation keeps working either way.
-
-**Fixed**
-- With *Replace Blizzard bank* on, moving items to the bank (Transfer button, empty bag, restack, reagent deposit, mover) now requires the Bank window to actually be open — a closed bank window can no longer receive items in the background.
-- *Lock window position* now also hides the corner and edge handles used for resizing.
-
-## 1.16.0 — 2026-12-05
-
-**New**
-- **Deposit Reagents button** in the footer (or `/rum reagents`): at a banker, moves all your reagents from your bags into the reagent bank in one click. Locked items, your keyring and gear are never touched.
-- **Buyback button** in the footer: with a merchant open and a non-empty sale log, it appears next to Sell Junk — left-click buys back the last sold stack, right-click buys back everything.
-- **Grid icon badges** (favorite star, junk coin, upgrade arrow, "new" glow, stack count) can now each be turned on or off individually in Appearance settings.
-- **Shift-click splits a stack in half** on the fallback item buttons too, matching the normal game buttons.
-
-## 1.15.0 — 2026-12-03
-
-**New**
-- **Category Tools**: see exactly which items a category contains, which you added manually, and change their pin order — with an Added / Removed / Unchanged preview before saving.
-- **Per-category pins**: put chosen items first in a category without moving them in your bags.
-- **Kits** (`/rum kits`): save and re-apply named Keep and Restock setups across your account. Applying a kit never withdraws or sells anything by itself.
-- **Capacity details** in the Forecast show exactly which empty slots each item can go into, including conflicts with specialty bags and locked slots.
-- **Controller focus**: gamepad users can jump between Items, Categories and Actions areas, with a visible border showing what's focused.
-- **Query Builder** in Category Tools: build a search visually from up to eight simple conditions (name, quality, type, item level, equipment set) instead of typing.
-
-## 1.14.1 — 2026-12-03
-
-**Fixed**
-- Guild bank clicks and drags double-check the real item in the slot before withdrawing; combat, a busy cursor or locked items block the request safely.
-- Failed guild bank actions now say so in chat instead of failing silently.
-- Browsing another character's saved bags no longer miscounts when saved bag sizes are invalid — broken entries are repaired or dropped without losing valid ones.
-- Tooltip item counts now follow your realm/guild settings immediately on the next hover.
-
-## 1.14.0 — 2026-11-27
-
-**New**
-- **Controller (gamepad) navigation in the list**: D-pad up/down moves the selection, left/right switches category, **A** uses the item, **X** cycles the favorite marker, **Y** toggles junk, **B** clears the selection and then closes. Active only while a controller is connected; pauses while typing or in combat.
-
-## 1.13.0 — 2026-11-21
-
-**New**
-- **Planning** (`/rum plan`): Restock, Rules, Vendor and Forecast pages in one place.
-- **Bank restock targets**: set how much of each item you want to carry; preview the exact plan using your bank, then confirm before anything moves.
-- **Rule diagnostics**: see every junk-rule match and overlap, plus what is protected or reserved, without changing your rules.
-- **Vendor session summary**: what you actually sold and bought at a merchant, with the gold gained or spent.
-- **Bag-space forecasts**: Sale, To Bank and From Bank now show how many bag slots each action will free or use.
-
-## 1.12.1 — 2026-11-21
-
-**New**
-- **Buy back from the sale history**: each logged sale row has a button to buy that exact stack back.
-
-**Fixed**
-- Buyback requests are now queued one at a time and only confirmed when the game shows the item and price are really back — no more buying the wrong item.
-- Moving items to the bank checks the bank session first; mail and trade drops stop safely if the window closes, combat starts or the cursor changes.
-
-## 1.12.0 — 2026-11-21
-
-**New**
-- **Auto-junk rule preview** (`/rum tools`): try a junk rule against your current bags and see quantities, value and exclusions before turning it on.
-- **Keep quantities**: choose how many of an item to always keep; only the excess above that is sold.
-- **Action history** (`/rum history`): a log of the last 100 item moves and sales, showing what was requested, done, skipped or stopped, and why.
-- **Context profiles**: save a settings profile per situation (specialization, dungeon, raid, ...) and switch automatically.
-- **Grid text badges for colourblind players**: F1–F8 favorite, J junk and Q0–Q7 quality shown as text on grid icons.
-
-**Fixed**
-- Split stacks held on the cursor are handled correctly when selling; safeguards re-check the exact item right before each sale.
-- Large-text mode now lays out headers, footers, lists and menus properly instead of overlapping.
-
-## 1.11.1 — 2026-11-21
-
-**Fixed**
-- The Bags, Bank and Guild Bank windows keep independent item lists.
-- Confirmations for sales and bank moves now check the exact items and direction; changed or protected items, combat and closed windows stop unsafe actions.
-- Moving items between bags shares one "busy" state, so you can't double-move what's on your cursor.
-- Settings export keeps your custom categories even when some are empty; damaged saved data is repaired safely on load.
-
-## 1.11.0 — 2026-11-18
-
-**New**
-- **Custom category sections**: name a section per custom category; same-named categories group together, with 1–3 columns and the icon rail on either side.
-- **Random pet / mount**: `/rum pet [favorite]` summons a random battle pet; `/rum mount` summons a random favorite mount.
-
-## 1.10.1 — 2026-11-18
-
-**Fixed**
-- The Name column can be resized by dragging its header (double-click resets it).
-- Right-click now uses bag items as well as left-click.
-- Auto-opened bags now close when you leave a vendor or the auction house; manually opened bags stay open.
-
-## 1.10.0 — 2026-11-16
-
-**New**
-- **Drag an item onto a category** in the sidebar to add it to that category permanently (right-click the category to remove items). Drop on **+** to create a category holding just that item.
-- **Smarter search**: `( )` groups terms, `!` negates, `"quoted text"` keeps its spaces — e.g. `(q:rare | q:epic) ilvl>20`.
-
-**Changed**
-- **`#upgrade` works without Pawn** installed (compares item level against what you currently wear).
-- **`#usable` now checks class, armor/weapon proficiency and professions too**, not just level.
-
-## 1.9.2 — 2026-11-16
-
-**Fixed**
-- The Name column fills the window width again instead of staying narrow.
-- Long settings labels stay inside their column.
-- The Guild Bank window says "You're not in a guild." instead of asking you to visit a guild bank.
-
-## 1.9.1 — 2026-11-16
-
-**New look**
-- **Categories as an icon rail**: the sidebar shows larger icons with item counts; names appear on hover (an Appearance setting brings the text labels back).
-- **Bank and Guild Bank windows open right beside Bags** with matching size; their icon rail sits on the outer edge, so the item lists face each other for dragging.
-- Several text-overlap fixes in the Bags window; the Guild Bank window shows your guild's name once it's known.
-
-## 1.9.0 — 2026-11-15
-
-**New**
-- **Guild Bank window**: its own window with tabs, deposit by dragging items in, withdraw by click/drag or right-click (respecting each tab's daily limit), cached per guild for view-only browsing away from the vault, and counts in tooltips.
-- **Bank and Guild Bank from anywhere**: header buttons open those windows beside Bags; away from a banker or the vault they show saved contents, view-only.
-- **Transfer to mail or trade**: the footer Transfer button sends the listed items to an open mail or trade window.
-- **Tracked currencies** in the Bags footer (up to three you mark "Show on backpack").
-- **Equipment sets**: `#set` and `set:name` search for items in equipment sets; those items are never sold as junk.
-- **Plugin API** so other addons can add search keywords, categories and columns.
-
-**Fixed**
-- Junk selling re-checks each slot right before selling; `/rum buyback all` buys each item exactly once; guild repair falls back to your own gold when the guild's daily limit is too low; several search, import and keybind fixes.
-
-## 1.8.1 — 2026-11-10
-
-**Fixed**
-- Opening a window during combat no longer triggers a blocked-action error.
-
-## 1.8.0 — 2026-11-09
-
-**New**
-- **The Bank is now its own window**: it opens when you visit a banker (or with `/rum bank`), and you can drag items between Bags and Bank or right-click to move them. Each window remembers its own position and size.
-
-## 1.7.1 — 2026-11-08
-
-**Fixed**
-- Settings tabs now scroll instead of running off the bottom of the window.
-- The About tab lists all slash commands.
-
-## 1.7.0 — 2026-11-08
-
-**Improved**
-- Windows can be much larger (up to 4000 × 2400 pixels).
-- The Name column can be resized by dragging its header; double-click resets it. Column resize handles are bigger, glow on hover and can be double-clicked to reset a column.
-
-## 1.6.0 — 2026-11-08
-
-**New**
-- **`/rum apicheck export`**: copy a report of which game features your client provides, ready to paste into a bug report.
-- **Mail expiry warning**: a chat reminder at login when any character's mail expires soon (Settings → Safety, default 3 days, 0 = off); `/rum mail` checks on demand.
-- **Gold history** (`/rum gold`): a daily gold snapshot per character with 7-day and 30-day change.
-- **Vendor vs auction hint in tooltips** (needs Auctionator): shows which price is higher per item.
-- **`/rum buyback all`** buys back everything still in the merchant's buyback list; **`/rum perf`** shows performance numbers.
-
-## 1.5.0 — 2026-11-08
-
-**New**
-- **`/rum apicheck`**: see which game features your client provides.
-- **Scale grips snap** to 75 / 100 / 125 / 150% with a live percentage shown; changes that must wait for combat show "Layout pending" and apply when combat ends.
-- **Per-view window sizes**: the Bags, Bank and other-character views each remember their own size and scale.
-- **Keyboard navigation**: arrows, Page Up/Down, Home/End select a row; Enter uses the item; Space cycles its favorite marker (pauses while typing or in combat).
-- **Colourblind quality tags**: optional `[Rare]` / `[Epic]` text in front of item names.
-- **Stale-data cues**: other characters' entries show when they were last seen; old data is dimmed and marked "(stale)".
-- **Junk-sale log and buyback**: `/rum junklog`, `/rum buyback [n]`.
-- **Sell safeguards**: ask first before selling anything Uncommon or better, or anything worth more than a gold amount you set.
-- **Saved searches**: up to 8 searches saved as clickable chips.
-- **Inventory export**: `/rum inventory [csv|text]` copies every character's bags, bank, equipped items and mail.
-- **Auto-profile by context**: `/rum autoprofile` switches saved profiles when your specialization or zone changes (out of combat only).
-- **Upgrade popup stat diff**: "+12 Strength, -3 Stamina" compared to the item you would replace.
-- **Shift-drag splits a stack** on the plain item buttons.
-- Safety improvements: item information is read defensively, and saved data is checked and repaired automatically on load.
-
-## 1.4.0 — 2026-11-08
-
-**New**
-- **Scale grips in both bottom corners**: drag a corner to scale the whole window together (50–200%); resizing by the edges still works as before.
-
-## 1.3.0 — 2026-10-20
-
-**New**
-- **Profiles**: save your whole setup under a name and re-apply it anywhere (optionally per character at login).
-- **Settings export / import**: one text string carries your settings, column layout, custom categories and junk rules (`/rum export` / `/rum import`).
-- **Auto-junk rules**: up to 8 searches; anything matching counts as junk (favorites and manual marks always win).
-- **Cross-character search**: the "All" button searches every character's saved bags and bank; an Owner column shows whose item it is (view-only).
-- Also new: search history (last 10 searches), sort presets, footer totals (vendor value of the listed items), and an entry in the game's addon compartment menu.
-
-## 1.2.1 — 2026-10-20
-
-- Compatibility check for a new game build; no behavior changes.
-
-## 1.2.0 — 2026-10-15
-
-**New**
-- **Upgrade popup**: when you loot or receive gear better than what you're wearing, a small popup offers one-click **Equip** (uses Pawn if installed, otherwise compares item level; queues the swap if you're in combat; auto-hides after a while).
-- **Remember last selected category** (on by default).
-
-## 1.1.0 — 2026-10-15
-
-- Faster and lighter: much less memory used while browsing, quicker clicks, and safer handling of saved data.
-- New: **`/rum debug`** overlay showing memory, frame time and event information.
-
-## 1.0.0 — 2026-10-15
-
-First release.
-
-- One window with list and grid views for your bags, keyring and bank.
-- Sortable, resizable columns (name, item level, vendor value, bag, junk, ...).
-- Powerful search: keywords and comparisons such as `ilvl>20`, `q>=rare`, `#fav`, with AND / OR / NOT.
-- Category sidebar with live counts and custom categories built from searches.
-- Favorites (8 markers), new-item tracking, one-click junk selling with buyback, restack, and moving items between bags and bank.
-- All your characters' bags, bank, mail and gold are cached and searchable, with counts shown in tooltips.
-- Replaces the default bags and bank windows; themes and integrations (Auctionator, TSM, Pawn, and more) supported.

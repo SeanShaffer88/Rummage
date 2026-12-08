@@ -396,6 +396,10 @@ R.defaults = {
 	newFirst = false,
 	unequippedFirst = false, -- 1.17.0: pin items in the Unequipped category on top
 	unequippedCycles = 3,    -- 1.17.0: how many Bags open/close cycles an "unequipped" mark survives (0 = off)
+	qualityEdgeBar = true,   -- 1.28.0: rarity-colored edge bar on the left of list rows (uncommon and better)
+	qualityIconBorder = true,-- 1.28.0: rarity-colored border around item icons (list and grid)
+	showBagBar = true,       -- 1.18.0: footer strip of bag icons with free-slot counts ("xx/yy free" text stays)
+	hideKeysUnlessSelected = false, -- 1.18.0: hide keyring items unless the Keys category or keyring bag is selected
 	showSidebar = true,
 	compactSidebar = true,  -- 1.9.1: categories as an icon rail (names in tooltips)
 	categoryColumns = 1,    -- 1.11.0: category bars in the sidebar

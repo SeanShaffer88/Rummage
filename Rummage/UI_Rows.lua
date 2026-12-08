@@ -272,20 +272,78 @@ function UI:SetFavorite(e, mark)
 	R:RequestRefresh()
 end
 
--- 1.17.0: right-click on the star column opens a marker picker (8 raid icons + clear).
+-- 1.17.0/1.18.0: right-click on the star column opens a marker picker. 1.18.0 layout:
+-- the item name on top, the 8 raid icons in a 4x2 grid, and "Clear mark" at the bottom.
+local favMenu, favCatcher
+local function HideFavMenu()
+	if favMenu then favMenu:Hide() end
+	if favCatcher then favCatcher:Hide() end
+end
+
 function UI:ShowFavoriteMenu(anchor, e)
 	if not e then return end
-	local cur = R.db.favorites[e.id]
-	local items = { { text = e.name or e.link or "Item", isTitle = true } }
-	for i = 1, 8 do
-		items[#items + 1] = {
-			text = "|T" .. FAV_ICON .. i .. ":14|t Mark " .. i,
-			checked = cur == i,
-			func = function() UI:SetFavorite(e, i) end,
-		}
+	if not favCatcher then
+		favCatcher = CreateFrame("Button", nil, UIParent)
+		favCatcher:SetAllPoints(UIParent)
+		favCatcher:SetFrameStrata("FULLSCREEN_DIALOG")
+		favCatcher:SetScript("OnClick", HideFavMenu)
+		favCatcher:Hide()
 	end
-	items[#items + 1] = { text = "Clear mark", checked = cur == nil, func = function() UI:SetFavorite(e, nil) end }
-	W:Menu(anchor, items)
+	if not favMenu then
+		favMenu = CreateFrame("Frame", "RummageFavMenu", UIParent, API.Backdrop)
+		favMenu:SetFrameStrata("FULLSCREEN_DIALOG")
+		favMenu:SetFrameLevel(favCatcher:GetFrameLevel() + 10)
+		favMenu:SetClampedToScreen(true)
+		favMenu:EnableMouse(true)
+		W:Backdrop(favMenu, "main")
+		favMenu.title = W:Text(favMenu, "normal")
+		favMenu.title:SetPoint("TOPLEFT", 8, -8)
+		favMenu.title:SetPoint("TOPRIGHT", -8, -8)
+		favMenu.buttons = {}
+		for i = 1, 8 do
+			local b = CreateFrame("Button", nil, favMenu)
+			b:SetSize(26, 26)
+			b.tex = b:CreateTexture(nil, "ARTWORK")
+			b.tex:SetAllPoints()
+			b.tex:SetTexture(FAV_ICON .. i)
+			b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+			b.hl:SetAllPoints()
+			b.hl:SetColorTexture(1, 1, 1, 0.15)
+			b.check = b:CreateTexture(nil, "OVERLAY")
+			b.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+			b.check:SetSize(16, 16)
+			b.check:SetPoint("BOTTOMRIGHT", 2, -2)
+			b.mark = i
+			b:SetScript("OnClick", function(self) UI:SetFavorite(favMenu.entry, self.mark); HideFavMenu() end)
+			b:SetScript("OnEnter", function(self)
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+				GameTooltip:SetText("Mark " .. self.mark)
+				GameTooltip:Show()
+			end)
+			b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+			favMenu.buttons[i] = b
+		end
+		favMenu.clear = W:Button(favMenu, "Clear mark", 100, 20, function()
+			UI:SetFavorite(favMenu.entry, nil)
+			HideFavMenu()
+		end)
+		table.insert(UISpecialFrames, "RummageFavMenu")
+	end
+	favMenu.entry = e
+	favMenu.title:SetText(e.name or e.link or "Item")
+	local cur = R.db.favorites[e.id]
+	for i, b in ipairs(favMenu.buttons) do
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", 8 + ((i - 1) % 4) * 30, -30 - floor((i - 1) / 4) * 30)
+		b.check:SetShown(cur == i)
+	end
+	favMenu.clear:ClearAllPoints()
+	favMenu.clear:SetPoint("TOPLEFT", 8, -30 - 2 * 30 - 6)
+	favMenu:SetSize(8 + 4 * 30 - 4, 30 + 2 * 30 + 6 + 24 + 10)
+	favMenu:ClearAllPoints()
+	favMenu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+	favCatcher:Show()
+	favMenu:Show()
 end
 
 local function MakeToggleCell(row, kind)
@@ -400,7 +458,8 @@ function UI:SetupItemRow(row, e, index, interactive)
 	end
 	row.newBar:SetShown(e.new and true or false)
 	row.unqBar:SetShown(e.unequipped and true or false)
-	if e.quality and e.quality >= 2 then
+	-- 1.28.0: the rarity edge bar on the left of the row is toggleable
+	if R.settings.qualityEdgeBar ~= false and e.quality and e.quality >= 2 then
 		local qr, qg, qb = R.QualityColor(e.quality)
 		row.qBar:SetColorTexture(qr, qg, qb, 0.9)
 		row.qBar:Show()
@@ -461,7 +520,8 @@ function UI:SetupItemRow(row, e, index, interactive)
 			UI:TintUnusable(cell.tex, e)
 			cell.quest:SetShown(UI:QuestStarter(e, interactive))
 			local r, g, b = R.QualityColor(e.quality)
-			if e.quality and e.quality >= 2 then cell.border:SetColorTexture(r, g, b, 0.9) else cell.border:SetColorTexture(0, 0, 0, 0.6) end
+			-- 1.18.0: the list-mode icon border (the left-most column) is rarity-tinted only when enabled
+			if R.settings.qualityIconBorder ~= false and e.quality and e.quality >= 2 then cell.border:SetColorTexture(r, g, b, 0.9) else cell.border:SetColorTexture(0, 0, 0, 0.6) end
 			cell.upgrade:SetShown(R.Integrations:UpgradeBadge(e))
 			SetCooldown(cell.cooldown, e, interactive)
 		elseif kind == "fav" or kind == "junk" then
@@ -642,7 +702,7 @@ function UI:SetupGridRow(row, d, interactive)
 			c.ilvl:SetText("")
 		end
 		local r, g, b = R.QualityColor(e.quality)
-		if e.quality and e.quality >= 2 then c.border:SetColorTexture(r, g, b, 1) else c.border:SetColorTexture(0.2, 0.2, 0.2, 1) end
+		if R.settings.qualityIconBorder ~= false and e.quality and e.quality >= 2 then c.border:SetColorTexture(r, g, b, 1) else c.border:SetColorTexture(0.2, 0.2, 0.2, 1) end
 		local cues = R.settings.colorblindCues
 		local badgeHeight = math.max(12, R.settings.fontSize + 2)
 		local badgeWidth = math.max(18, (R.settings.fontSize - 2) * 1.5 + 4)
