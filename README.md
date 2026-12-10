@@ -2,9 +2,27 @@
 
 Search and sort your bags and bank in a single list in WoW: Forever.
 
+**On this page:** [Start here](#start-here) · [Guide](#help-and-reference)
+
+## Start here
+
 Download Malikor’s bags and bank add-on. Do not install it alongside SNRN’s Rummage (Smart Consumables): they use the same add-on folder.
 
 [Downloads](https://github.com/SeanShaffer88/Rummage/releases)
+
+## Install
+
+- **CurseForge** (recommended): [Rummage on CurseForge](https://www.curseforge.com/wow/addons/rummage) — pick the file for game version 1.60.1 (WoW Forever), or install and update it with a manager such as Addons-Forever, instawow or LemonUp.
+- **Manually from GitHub**: download the latest `Rummage-*-forever.zip` from
+  [GitHub Releases](https://github.com/SeanShaffer88/Rummage/releases), extract
+  the `Rummage` folder into the `Interface\AddOns\` directory of the WoW
+  Forever client you actually launch, then `/reload`. The final path should
+  contain `Interface\AddOns\Rummage\Rummage.toc`.
+
+## Help and reference
+
+<details>
+<summary>Usage and troubleshooting</summary>
 
 ## TL;DR
 
@@ -64,15 +82,6 @@ player guide in [Rummage/README.md](Rummage/README.md), and what changed in
 </tr>
 </table>
 
-## Install
-
-- **CurseForge** (recommended): [Rummage on CurseForge](https://www.curseforge.com/wow/addons/rummage) — pick the file for game version 1.60.1 (WoW Forever), or install and update it with a manager such as Addons-Forever, instawow or LemonUp.
-- **Manually from GitHub**: download the latest `Rummage-*-forever.zip` from
-  [GitHub Releases](https://github.com/SeanShaffer88/Rummage/releases), extract
-  the `Rummage` folder into the `Interface\AddOns\` directory of the WoW
-  Forever client you actually launch, then `/reload`. The final path should
-  contain `Interface\AddOns\Rummage\Rummage.toc`.
-
 ## Layout
 
 | Path | What it is |
@@ -84,3 +93,5 @@ player guide in [Rummage/README.md](Rummage/README.md), and what changed in
 
 Copyright © 2026 Malikor. Released under the GNU General Public
 License v3.0 or later — see `LICENSE`.
+
+</details>
