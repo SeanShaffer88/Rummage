@@ -1,5 +1,11 @@
 # Rummage
 
+Search and sort your bags and bank in a single list in WoW: Forever.
+
+Download Malikor’s bags and bank add-on. Do not install it alongside SNRN’s Rummage (Smart Consumables): they use the same add-on folder.
+
+[Downloads](https://github.com/SeanShaffer88/Rummage/releases)
+
 ## TL;DR
 
 **Everything you own, in one sortable table — for WoW Forever.** By Malikor.
