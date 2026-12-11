@@ -5,7 +5,6 @@
 
 local _, ns = ...
 local R = ns.R
-local API = R.API
 
 local I = {}
 R.Integrations = I

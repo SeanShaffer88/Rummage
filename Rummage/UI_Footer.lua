@@ -8,10 +8,7 @@ local API = R.API
 R.UIParts[#R.UIParts + 1] = function(UI)
 local W = R.Widgets
 
-local pairs, ipairs, type, wipe, tostring = pairs, ipairs, type, wipe, tostring
-local floor, max, min = math.floor, math.max, math.min
-local tsort = table.sort
-local InCombatLockdown = InCombatLockdown
+local pairs, ipairs, type, wipe = pairs, ipairs, type, wipe
 local NO_GUILD = UI.NO_GUILD
 
 -- Footer status for the Guild Bank window: live limits, or the cache's age.

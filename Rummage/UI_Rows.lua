@@ -8,9 +8,8 @@ local API = R.API
 R.UIParts[#R.UIParts + 1] = function(UI)
 local W = R.Widgets
 
-local pairs, ipairs, type, wipe, tostring = pairs, ipairs, type, wipe, tostring
-local floor, max, min = math.floor, math.max, math.min
-local tsort = table.sort
+local pairs, ipairs, wipe, tostring = pairs, ipairs, wipe, tostring
+local floor = math.floor
 local InCombatLockdown = InCombatLockdown
 local K = R.UIK
 local SCROLL_W, FAV_ICON, COIN_ICON, UPGRADE_ICON = K.SCROLL_W, K.FAV_ICON, K.COIN_ICON, K.UPGRADE_ICON

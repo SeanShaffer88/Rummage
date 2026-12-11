@@ -8,10 +8,9 @@ local API = R.API
 R.UIParts[#R.UIParts + 1] = function(UI)
 local W = R.Widgets
 
-local pairs, ipairs, type, wipe, tostring = pairs, ipairs, type, wipe, tostring
-local floor, max, min = math.floor, math.max, math.min
+local pairs, ipairs, wipe, tostring = pairs, ipairs, wipe, tostring
+local min = math.min
 local tsort = table.sort
-local InCombatLockdown = InCombatLockdown
 
 ---------------------------------------------------------------------------
 -- Menus & popups

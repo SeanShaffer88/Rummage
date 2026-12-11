@@ -19,8 +19,7 @@ local NAV_KEYS = { UP = true, DOWN = true, PAGEUP = true, PAGEDOWN = true, HOME 
 function UI:NavEntries()
 	local list = {}
 	for _, d in ipairs(self.display) do
-		if d.header then
-			-- skip
+		if d.header then -- luacheck: ignore 542 (headers are skipped)
 		elseif d.items then
 			for _, e in ipairs(d.items) do list[#list + 1] = e end
 		else

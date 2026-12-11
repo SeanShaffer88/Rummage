@@ -177,7 +177,7 @@ function B:Check(op, fromTicker)
    vendorFact(op, "Requested", sale, "Awaiting Buyback Evidence")
    R.ActionHistory:Record("Buyback", "Requested", { link = sale.link, count = sale.count, value = sale.value, saleLedgerID = sale.id, reason = "Awaiting Buyback, Inventory And Money Changes" })
    if self.operation ~= op or self.session ~= op.session then return end
-   local interruption = blocked(); if interruption then return self:Stop(interruption, op) end
+   local interrupted = blocked(); if interrupted then return self:Stop(interrupted, op) end
    local latest = self:Candidate(snapshot)
    local stillLogged = ledger(snapshot.id)
    if not latest or latest.matches ~= candidate.matches or self:Owned(snapshot.link) ~= owned or GetMoney() ~= money

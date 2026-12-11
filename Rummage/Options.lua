@@ -29,13 +29,6 @@ local function DoRelayout()
 end
 local function Relayout() R:Defer("optionsRelayout", DoRelayout) end
 
-local function Cycle(list, current, dir)
-	local idx = 1
-	for i, v in ipairs(list) do if v == current then idx = i; break end end
-	idx = ((idx - 1 + (dir or 1)) % #list) + 1
-	return list[idx]
-end
-
 ---------------------------------------------------------------------------
 -- Layout helper: places widgets top-down in two columns
 ---------------------------------------------------------------------------
@@ -873,7 +866,6 @@ function O:Rebuild()
 	W:InvalidateTheme()
 	self:ApplyChrome()
 	W:RefreshButtons()
-	local skin = W:Skin()
 	for _, b in pairs(self.tabButtons or {}) do
 		if b.railBar then b.railBar:SetVertexColor(PAL.accent[1], PAL.accent[2], PAL.accent[3], 1) end
 	end

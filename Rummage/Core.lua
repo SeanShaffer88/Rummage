@@ -5,7 +5,7 @@ local ADDON, ns = ...
 
 -- Upvalue frequently used globals (faster than _G hash lookups in hot paths).
 local pairs, ipairs, type, tonumber, tostring, next = pairs, ipairs, type, tonumber, tostring, next
-local pcall, select, wipe = pcall, select, wipe
+local pcall, wipe = pcall, wipe
 local floor, max, min = math.floor, math.max, math.min
 local format, concat = string.format, table.concat
 local GetTime = GetTime
@@ -1047,8 +1047,7 @@ function R:ImportSettings(str)
 			newCats[#newCats + 1] = { uid = uid, name = f.name, query = f.query or "", icon = icon, items = items, section = section:sub(1, 32) }
 		end
 	end
-	local hasCats = false
-	for _ in pairs(catFields) do hasCats = true; break end
+	local hasCats = next(catFields) ~= nil
 	local identityDB = { categories = newCats, settings = newSettings, profiles = R.db.profiles, categorySequence = R.db.categorySequence }
 	local allocated, allocationError = R.CategoryTools:EnsureUIDs(identityDB)
 	if not allocated then return false, allocationError end

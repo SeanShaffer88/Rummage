@@ -2,6 +2,21 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.30.0 — 2026-12-11
+
+**Changed**
+- **Right-clicking the footer Buyback button now shows your sale list** instead of buying
+  everything back at once. Each sale has its own Buy Back button, so you pick exactly what
+  comes back. Hold Shift while right-clicking to buy back everything, as before.
+- `/rum junklog` opens the same sale list. Type `/rum junklog chat` for the old chat printout.
+
+**Behind the scenes**
+- An extra automatic code check now runs on every change, and the small problems it
+  found are cleaned up.
+
+**Verification**
+- Offline tests pass, including a new one for the Buyback button. Not yet tried in the game.
+
 ## 1.29.0 — 2026-12-11
 
 Player request (Rocko_Diablo).
