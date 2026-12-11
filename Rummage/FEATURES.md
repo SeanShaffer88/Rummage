@@ -1,6 +1,6 @@
 # Rummage — Features
 
-Everything Rummage 1.29.0 can do, for WoW Forever. For the short version see
+Everything Rummage 1.30.0 can do, for WoW Forever. For the short version see
 `README.md`; for what changed in each version see `CHANGELOG.md`.
 
 Rummage is by Malikor, GPLv3 or later.
@@ -109,8 +109,9 @@ Rummage is by Malikor, GPLv3 or later.
 - **Sell Junk** in one click, or sell automatically. Favorites and equipment set items are
   never sold. Optional confirmations for Uncommon-or-better items or anything worth more
   than an amount you set.
-- **Buyback**: the footer Buyback button (left-click the last sale, right-click for the
-  list), a sale log with a buy-back button on each line, and `/rum buyback`.
+- **Buyback**: the footer Buyback button (left-click buys back the last sale, right-click
+  shows the sale list with a Buy Back button on each sale, Shift+right-click buys back
+  everything), `/rum junklog` for the same list, and `/rum buyback`.
 - Auto-repair, using guild funds first.
 - **Restack** partial stacks, plus Blizzard's own sort.
 - **Transfer** everything listed to the bank (while the Bank window is open), to an open

@@ -8,10 +8,7 @@ local API = R.API
 R.UIParts[#R.UIParts + 1] = function(UI)
 local W = R.Widgets
 
-local pairs, ipairs, type, wipe, tostring = pairs, ipairs, type, wipe, tostring
-local floor, max, min = math.floor, math.max, math.min
-local tsort = table.sort
-local InCombatLockdown = InCombatLockdown
+local pairs, ipairs = pairs, ipairs
 local K = R.UIK
 local CHIPS_H, SIDEBAR_W, SIDEBAR_COMPACT_W = K.CHIPS_H, K.SIDEBAR_W, K.SIDEBAR_COMPACT_W
 

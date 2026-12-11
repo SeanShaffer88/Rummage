@@ -12,7 +12,7 @@ Status key: Done / Partial / Skipped, with reason. Nothing was verified in the g
 3. **Commit the test harness** — `AUDIT.md` cites a 33-step mock suite, combat-lockdown suite and allocation profiler, but none is in the repo. Add `tests/` (Lua 5.1 + stub).
    - **Status:** Done — `tests/` (21 cases, Lua 5.1 + fake client) and `tests/README.md`. Fake client only; no real taint or lockdown.
 4. **Local gate script + `.luacheckrc`** — luacheck, compile-all, TOC lint (interface / X-Build / version consistency).
-   - **Status:** Partial — `tools/check.py` (compile, TOC lint, headers, tests) and `.luacheckrc`. luacheck could not be installed here, so the rc file is unrun.
+   - **Status:** Done (1.30.0) — `tools/check.py` runs luacheck; CI installs it and fails on any warning (0 warnings at 1.30.0).
 5. **Bank-tab verification** — confirm the modern bank-tab path on Forever; add a visible "bank layout: tabs/bags" line to `/fdebug report`.
    - **Status:** Done — `/fdebug report` prints the resolved bank path and bag ids. Which path Forever actually takes still needs a live look.
 6. **Stale-data indicators** — per-character "last seen" time and a dim state for old cached bags/bank/mail.
@@ -34,7 +34,7 @@ Status key: Done / Partial / Skipped, with reason. Nothing was verified in the g
 
 ## Features
 13. **Junk-sale log + buyback shortcut** — list what was sold and offer one-click buyback.
-   - **Status:** Partial — log (30 entries) + `/rum junklog`, `/rum buyback [n]` matching by link. Unverified: Forever's buyback API; no on-screen button.
+   - **Status:** Done (1.30.0) — sale list on screen (Buyback right-click or `/rum junklog`) with a Buy Back button per sale; Shift+right-click buys back all. Not yet tried in the game.
 14. **Sell safeguards** — confirm above a value threshold or for uncommon-and-better items.
    - **Status:** Done — confirm for Uncommon+ (on) and above a gold threshold (off by default); also applies to auto-sell.
 15. **Saved searches as sidebar chips** — pin frequent queries (beyond custom categories).
@@ -44,7 +44,7 @@ Status key: Done / Partial / Skipped, with reason. Nothing was verified in the g
 17. **Inventory export** — copy all characters' items as CSV/text.
    - **Status:** Done — `/rum inventory [csv|text]` copy window, all characters, escaped CSV.
 18. **Auto-profile by context** — per spec / zone, reusing the 1.3.0 profiles.
-   - **Status:** Partial — spec1-4 and dungeon/raid/battleground/arena/world mapped via `/rum autoprofile`; out of combat only; no config UI for the map. Unverified: spec API on Forever.
+   - **Status:** Done — Settings → Profiles → Context Profiles... maps each spec and zone type to a profile, with an on/off switch. Not yet tried in the game.
 19. **Upgrade popup stat diff** — show what changes versus the equipped item.
    - **Status:** Done — top 4 stat deltas vs the equipped item when the client provides item stats; blank otherwise.
 

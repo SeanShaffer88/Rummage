@@ -11,7 +11,7 @@ local _, ns = ...
 local R = ns.R
 local API = R.API
 
-local pairs, ipairs, format, floor, max, sort, wipe = pairs, ipairs, string.format, math.floor, math.max, table.sort, wipe
+local pairs, ipairs, format, sort, wipe = pairs, ipairs, string.format, table.sort, wipe
 local collectgarbage, GetFramerate = collectgarbage, GetFramerate
 
 local D = {}

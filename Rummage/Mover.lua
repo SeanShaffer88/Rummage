@@ -27,10 +27,6 @@ local function BankCheck(bags, sources)
 	return function() return not needsBank or (R.Data:BankReady() and session == Mover.bankSession) end
 end
 
-local function IsLocked(bag, slot)
-	local _, _, _, _, locked = API.GetSlotInfo(bag, slot)
-	return locked
-end
 
 function Mover:Busy() return self:IsShown() or self.sendTicker ~= nil or (R.Junk and R.Junk.ticker ~= nil) or (R.Buyback and R.Buyback.operation ~= nil) end
 

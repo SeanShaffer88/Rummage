@@ -5,7 +5,7 @@ local _, ns = ...
 local R = ns.R
 local API = R.API
 
-local pairs, ipairs, type, wipe, tostring = pairs, ipairs, type, wipe, tostring
+local pairs, ipairs, type, wipe = pairs, ipairs, type, wipe
 local floor, max, min = math.floor, math.max, math.min
 local tsort = table.sort
 local InCombatLockdown = InCombatLockdown
@@ -38,8 +38,8 @@ local catCounts = {}
 local W -- Widgets, set in Create
 
 local K = R.UIK
-local HEADER_H, FOOTER_H, PAD, COLHEAD_H, CHIPS_H, SIDEBAR_W, SIDEBAR_COMPACT_W, SCROLL_W, FAV_ICON, COIN_ICON, UPGRADE_ICON, SORT_ARROW =
-	K.HEADER_H, K.FOOTER_H, K.PAD, K.COLHEAD_H, K.CHIPS_H, K.SIDEBAR_W, K.SIDEBAR_COMPACT_W, K.SCROLL_W, K.FAV_ICON, K.COIN_ICON, K.UPGRADE_ICON, K.SORT_ARROW
+local HEADER_H, FOOTER_H, PAD, COLHEAD_H, CHIPS_H, SIDEBAR_W, SIDEBAR_COMPACT_W, SCROLL_W, SORT_ARROW =
+	K.HEADER_H, K.FOOTER_H, K.PAD, K.COLHEAD_H, K.CHIPS_H, K.SIDEBAR_W, K.SIDEBAR_COMPACT_W, K.SCROLL_W, K.SORT_ARROW
 
 UI.view = UI.kind
 UI.suffix = (UI.kind == "bank" and "Bank") or (UI.kind == "guild" and "Guild") or ""
@@ -555,10 +555,12 @@ function UI:CreateFooter()
 	W:SetTooltip(self.btnRestack, "Restack", "Combines partial stacks of the same item.")
 	self.btnSell = W:Button(foot, R.L.sellJunk, 74, 22, function() R.Junk:SellAll() end)
 	self.btnBuyback = W:Button(foot, R.L.buyback, 64, 22, function(_, button)
-		R.Junk:Buyback(button == "RightButton" and "all" or "1")
+		if button ~= "RightButton" then R.Junk:Buyback("1")
+		elseif IsShiftKeyDown() then R.Junk:Buyback("all")
+		else R.Tools:ShowSales() end
 	end)
 	self.btnBuyback:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	W:SetTooltip(self.btnBuyback, "Buyback", "Left-click: buy back the most recently sold junk. Right-click: buy back every sale in the log (/rum junklog). Needs an open merchant, enough gold and an empty cursor.")
+	W:SetTooltip(self.btnBuyback, "Buyback", "Left-click: buy back the most recently sold junk. Right-click: show the sale list, with a Buy Back button on each sale. Shift+right-click: buy back every sale in the log. Needs an open merchant, enough gold and an empty cursor.")
 	self.btnReagents = W:Button(foot, R.L.reagents, 64, 22, function() R.Mover:DepositReagents() end)
 	W:SetTooltip(self.btnReagents, "Deposit Reagents", function()
 		local _, n = R.Mover:ReagentSources()
@@ -1455,7 +1457,7 @@ function UI:Toggle()
 	if self.frame:IsShown() then
 		self:Close()
 	else
-		self:Open(view)
+		self:Open()
 	end
 end
 
