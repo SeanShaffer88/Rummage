@@ -1,4 +1,4 @@
-# CurseForge description — paste-ready for Rummage 1.29.0
+# CurseForge description — paste-ready for Rummage 1.30.0
 
 Source of truth: `Rummage/DESCRIPTION.md` (merged in #25, shipped with the
 addon). CurseForge project: https://www.curseforge.com/wow/addons/rummage
@@ -8,39 +8,22 @@ images as they are.
 
 ---
 
-[h1]Everything you own, in one sortable table.[/h1]
-[b]List-view bag & bank replacement for WoW Forever — by Malikor.[/b]
+[h1]Every item you own, in one sortable list.[/h1]
+Rummage replaces the Blizzard bags and bank in WoW Forever with one table you can sort, search and act on — for this character and all your alts.
 
-Your bags are a database. Why read them as a grid of icons? Rummage puts
-every item you own — bags, bank, reagent bank and void storage where the
-client provides them, guild bank, mailbox, and every alt — into a single
-sortable table with full names, item level, vendor and auction value,
-binding, expansion, and when you found it. Bagnon, BetterBags and AdiBags
-show icons; Rummage shows your inventory.
+[b]See everything.[/b] Bags, bank, reagent bank, guild bank, mail, gold and every alt in one list, or a grid if you prefer. Columns for item level, value, binding, expansion and more — show, hide, reorder, resize and align them.
 
-[h2]What makes it different[/h2]
-[list]
-[*] [b]One list, not a grid.[/b] Sort and filter everything by clicking column headers. Only Sorted also has a list view — Rummage's search language and junk tools go further.
-[*] [b]Find anything instantly.[/b] Search with a real query language: [i]ilvl>20[/i], [i]q>=uncommon[/i], [i]ah>50s[/i], [i]#fav[/i], [i]exp:wrath[/i], [i]tooltip:"soulbound"[/i], AND / OR / NOT. Build custom categories from searches or by dropping items onto them; pin what matters first within each category.
-[*] [b]Every character, one search.[/b] Bags, bank, mail and gold of all your alts, cached and searchable from anywhere. Tooltips show how many of an item each character holds.
-[*] [b]Junk sells itself — safely.[/b] Greys plus up to 8 of your own rules, one click to sell, with confirmations, a sale log and one-click buyback. Favorites are never sold.
-[/list]
+[b]Find anything.[/b] Type [i]ilvl>20 q>=rare[/i], [i]#upgrade[/i] or [i]"linen cloth"[/i]. Categories with live counts, your own categories built from a search or by dragging items in, pinned favorites, saved searches, and one search across all your characters.
 
-[h2]Also included[/h2]
-[list]
-[*] Grid view as an alternative, category sections, saved searches, and full controller (gamepad) navigation.
-[*] Make it yours: show, hide, reorder, resize and align every column; ten themes including Midnight Bronze; any font and text size.
-[*] Category Tools: see why an item is in a category, pin items to the top, and build searches by pointing and clicking.
-[*] Upgrade popups that offer one-click Equip when you loot something better (Pawn-powered when installed).
-[*] Named role/profession kits, restock targets, bank forecasts and an action history.
-[*] Profiles and one-string export/import of your whole setup.
-[*] Optional integrations: Auctionator, TradeSkillMaster, Pawn, Can I Mog It?, Scrap, Syndicator. Themes for ElvUI, Tukui, NDui, GW2_UI and EllesmereUI.
-[/list]
+[b]Clean up in one click.[/b] Grey items and your own rules count as junk. Sell with safety checks, then buy back anything from the sale list. Restack, empty a bag, deposit reagents, and send items to the bank, mail or a trade.
+
+[b]Plan ahead.[/b] Keep a set amount of any item, restock from the bank with a preview first, save kits for roles and professions, and see a history of every move and sale.
+
+[b]Play your way.[/b] An upgrade popup with one-click Equip, keyboard and controller support, ten themes, profiles that switch by spec or zone, and your whole setup in one line to export or import.
+
+Works with Auctionator, TradeSkillMaster, Pawn, Can I Mog It?, Scrap and Syndicator.
 
 [h2]Install[/h2]
-Install from this page (file for game version 1.60.1 / WoW Forever), or with an addon manager such as Addons-Forever, instawow or LemonUp — GitHub releases ship a [b]Rummage-*-forever.zip[/b] plus a [i]release.json[/i] so managers pick the Forever build automatically.
-Manually: download the latest [b]Rummage-*-forever.zip[/b] from [url=https://github.com/SeanShaffer88/Rummage/releases]GitHub Releases[/url], extract the [i]Rummage[/i] folder into your WoW Forever client's [i]Interface\AddOns\[/i] directory, then [i]/reload[/i].
-
-Open your bags as usual — Rummage replaces the Blizzard bags and bank. Type in the search box to filter, click column headers to sort, [i]/rum config[/i] for settings.
+Install from this page (game version 1.60.1) or with an addon manager such as Addons-Forever, instawow or LemonUp. Or download [b]Rummage-*-forever.zip[/b] from [url=https://github.com/SeanShaffer88/Rummage/releases]GitHub Releases[/url], put the [i]Rummage[/i] folder in [i]Interface\AddOns\[/i] and [i]/reload[/i]. Open your bags as usual; [i]/rum config[/i] for settings.
 
 Rummage is by Malikor, GPLv3 or later.
