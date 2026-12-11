@@ -869,6 +869,25 @@ test("columns: each text column can be aligned left, center or right; choice sur
   assert(not env.__errors, "errors: " .. tostring(env.__errors and env.__errors[1]))
 end)
 
+test("footer Buyback: right-click shows the sale list, Shift+right-click buys back everything", function()
+  local env, R = boot()
+  R.UI:Toggle()
+  local seen = {}
+  R.Junk.Buyback = function(_, n) seen[#seen + 1] = n end
+  local b = R.UI.btnBuyback
+  b.scripts.OnClick(b, "LeftButton"); assert(seen[1] == "1", "left-click buys back the last sale")
+  b.scripts.OnClick(b, "RightButton")
+  assert(#seen == 1, "plain right-click must not buy anything")
+  assert(R.Tools.frame:IsShown() and R.Tools.current == "history" and R.Tools.filter == "Sales", "right-click opens the sale list")
+  env.__shift = true
+  b.scripts.OnClick(b, "RightButton"); env.__shift = false
+  assert(seen[2] == "all", "Shift+right-click buys back all")
+  R.Tools.frame:Hide(); R.Tools.filter = "All"
+  env.SlashCmdList.RUMMAGE("junklog")
+  assert(R.Tools.frame:IsShown() and R.Tools.filter == "Sales", "/rum junklog opens the sale list")
+  assert(not env.__errors, "errors: " .. tostring(env.__errors and env.__errors[1]))
+end)
+
 test("right-clicking a bag item uses it when the addon falls back from Blizzard templates", function()
   local env, R = boot()
   env.__failItemTemplates = true
@@ -3690,9 +3709,11 @@ test("footer shows Buyback only with a merchant and sale log, Reagents only at a
   local origBuyback = R.Junk.Buyback
   R.Junk.Buyback = function(_, n) args[#args + 1] = n end
   R.UI.btnBuyback.scripts.OnClick(R.UI.btnBuyback, "LeftButton")
+  env.__shift = true
   R.UI.btnBuyback.scripts.OnClick(R.UI.btnBuyback, "RightButton")
+  env.__shift = false
   R.Junk.Buyback = origBuyback
-  assert(args[1] == "1" and args[2] == "all", "left-click buys the latest sale, right-click buys all")
+  assert(args[1] == "1" and args[2] == "all", "left-click buys the latest sale, Shift+right-click buys all")
   env.MerchantFrame.shown = false
   R.UI:Refresh(); env.__settle(2)
   assert(not R.UI.btnBuyback:IsShown(), "merchant closed hides Buyback")

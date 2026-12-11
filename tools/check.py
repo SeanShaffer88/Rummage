@@ -86,9 +86,12 @@ def luacheck():
         return
     r = subprocess.run([exe, ADDON, "--config", os.path.join(ROOT, ".luacheckrc"), "--no-color"],
                        capture_output=True, text=True)
-    print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "")
-    if r.returncode not in (0,):
+    out = r.stdout.strip()
+    if r.returncode != 0:
+        print(out)
         fail("luacheck reported issues")
+    else:
+        ok("luacheck (" + (out.splitlines()[-1] if out else "no output") + ")")
 
 
 def run_checks(as_json):

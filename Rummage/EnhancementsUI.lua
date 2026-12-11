@@ -428,6 +428,12 @@ function Tools:Refresh()
 	self.pageLabel:SetText(total == 0 and (self.current == "history" and "No Actions Recorded" or (self.current == "keep" and "No Reserves Saved" or "No Matches")) or ("Page " .. self.page .. " / " .. pages .. "  (" .. total .. ")"))
 end
 
+-- The sale log on screen: History filtered to sales, each with its own Buy Back button.
+function Tools:ShowSales()
+	self.filter = "Sales"; self.page = 1; self.selectedID = nil
+	self:Show("history")
+end
+
 function Tools:Show(tab)
 	self:Create()
 	local wanted = tab or self.current

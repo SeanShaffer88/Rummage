@@ -201,7 +201,7 @@ R.L = {
 	tabGeneral = "General", tabAppearance = "Appearance", tabItems = "Items & Junk",
 	tabColumns = "Columns", tabCategories = "Categories", tabAbout = "About",
 	preset = "Preset",
-	slashUsage = "/rum [bank | guild | search <text> | pet [favorite] | mount | config | restack | sell | reagents | conflicts | keys | reset | upgrade (preview popup) | export | import <string> | apicheck [export] | gold | mail | perf | inventory [csv|text] | autoprofile | savesearch | junklog | buyback [n|all] | debug [report|reset]]",
+	slashUsage = "/rum [bank | guild | search <text> | pet [favorite] | mount | config | restack | sell | reagents | conflicts | keys | reset | upgrade (preview popup) | export | import <string> | apicheck [export] | gold | mail | perf | inventory [csv|text] | autoprofile | savesearch | junklog [chat] | buyback [n|all] | debug [report|reset]]",
 }
 do
 	local loc = (GetLocale and GetLocale()) or "enUS"

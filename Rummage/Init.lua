@@ -129,7 +129,7 @@ SlashCmdList.RUMMAGE = function(msg)
 	elseif cmd == "tools" then
 		R.Tools:Show(rest ~= "" and rest or "preview")
 	elseif cmd == "junklog" then
-		R.Junk:PrintLog()
+		if rest == "chat" then R.Junk:PrintLog() else R.Tools:ShowSales() end
 	elseif cmd == "buyback" then
 		R.Junk:Buyback(rest)
 	elseif cmd == "import" then
