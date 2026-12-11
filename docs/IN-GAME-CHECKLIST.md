@@ -62,6 +62,7 @@ Mark each line ✅ pass, ❌ fail (write what happened) or ⏭ skipped.
 
 - [ ] Bank (`/rum bank`) away from a banker shows the saved bank, view-only.
 - [ ] Name column fills the spare width; resize it by dragging, double-click resets.
+- [ ] Settings → Columns: click Left / Center / Right on a column; its header and cells line up that way. "Reset alignment" undoes it.
 - [ ] Right-click an item uses it (potion, hearthstone outside combat).
 - [ ] Icon rail: counts as badges, names in tooltips. Try *Category columns* 1, 2 and 3 (Appearance)
       and left/right/auto placement.

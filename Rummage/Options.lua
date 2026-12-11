@@ -536,6 +536,11 @@ builders.columns = function(p)
 					r.down:SetPoint("LEFT", r.up, "RIGHT", 4, 0)
 					r.width = W:Text(r, "small")
 					r.width:SetPoint("LEFT", r.down, "RIGHT", 10, 0)
+					-- Text alignment (Left / Center / Right); click to cycle
+					r.align = W:Button(r, "", 60, 18, function()
+						R.Columns:CycleAlign(r.key); build(); R:EachUI(function(w) w:Layout() end)
+					end)
+					r.align:SetPoint("LEFT", 460, 0)
 					rows[i] = r
 				end
 				r.key = key
@@ -546,6 +551,12 @@ builders.columns = function(p)
 				r.check:Update()
 				r.check:SetEnabled(not col.fixed)
 r.width:SetText(col.flex and not cfg.widths[key] and "fills" or (R.Columns:Width(col) .. "px"))
+				local textCol = col.kind == "text"
+				r.align:SetShown(textCol)
+				if textCol then
+					local ALIGN_LABEL = { LEFT = "Left", CENTER = "Center", RIGHT = "Right" }
+					r.align.text:SetText(ALIGN_LABEL[R.Columns:Align(col)] or "Left")
+				end
 				r:Show()
 			end
 		end
@@ -565,9 +576,11 @@ r.width:SetText(col.flex and not cfg.widths[key] and "fills" or (R.Columns:Width
 	end
 	local reset = W:Button(p, "Reset widths", 100, 20, function() wipe(cfg.widths); build(); R:EachUI(function(w) w:Layout() end) end)
 	reset:SetPoint("BOTTOMLEFT", 12, 12)
+	local resetAlign = W:Button(p, "Reset alignment", 110, 20, function() wipe(cfg.align); build(); R:EachUI(function(w) w:Layout() end) end)
+	resetAlign:SetPoint("LEFT", reset, "RIGHT", 6, 0)
 	local note = W:Text(p, "small")
-	note:SetPoint("LEFT", reset, "RIGHT", 10, 0)
-	note:SetText("Tip: right-click a column header to toggle, drag its edge to resize.")
+	note:SetPoint("LEFT", resetAlign, "RIGHT", 10, 0)
+	note:SetText("Tip: click Left/Center/Right to change a column's alignment. Right-click a header to toggle, drag its edge to resize.")
 	note:SetTextColor(0.65, 0.65, 0.65)
 	return st
 end

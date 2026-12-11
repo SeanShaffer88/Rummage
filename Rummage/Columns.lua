@@ -46,6 +46,23 @@ function Columns:Width(col)
 	return R.settings.columns.widths[col.key] or col.width
 end
 
+-- Text alignment: the player's choice for this column, else the column's default.
+function Columns:Align(col)
+	local a = R.settings.columns.align
+	return a and a[col.key] or col.align
+end
+
+-- Cycle a column's alignment Left -> Center -> Right; back to the default clears it.
+local NEXT_ALIGN = { LEFT = "CENTER", CENTER = "RIGHT", RIGHT = "LEFT" }
+function Columns:CycleAlign(key)
+	local col = self.byKey[key]
+	if not col then return end
+	local cfg = R.settings.columns
+	cfg.align = cfg.align or {}
+	local nextA = NEXT_ALIGN[self:Align(col)] or "LEFT"
+	cfg.align[key] = (nextA ~= col.align) and nextA or nil
+end
+
 -- Visible columns in configured order.
 function Columns:Visible()
 	local out = {}

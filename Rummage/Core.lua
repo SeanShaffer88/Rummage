@@ -414,7 +414,7 @@ R.defaults = {
 	useScrap = true,
 	stackValue = true,
 	tsmSource = "DBMarket",
-	columns = { order = {}, hidden = {}, widths = {} },
+	columns = { order = {}, hidden = {}, widths = {}, align = {} },
 	collapsed = {},
 	-- 1.5.0
 	perViewSize = false,    -- remember window size + scale separately for Bags / Bank / All characters
@@ -530,6 +530,10 @@ local function SanitizeSettings(st)
 	for k, v in pairs(cols.widths) do
 		if type(k) ~= "string" or type(v) ~= "number" then cols.widths[k] = nil
 		else cols.widths[k] = min(1200, max(16, v)) end
+	end
+	if type(cols.align) ~= "table" then cols.align = {} end
+	for k, v in pairs(cols.align) do
+		if type(k) ~= "string" or (v ~= "LEFT" and v ~= "CENTER" and v ~= "RIGHT") then cols.align[k] = nil end
 	end
 	for k, v in pairs(st.collapsed) do if v ~= true then st.collapsed[k] = nil end end
 	-- 1.16.0: grid corner badges; unknown keys dropped, missing default to on
@@ -873,6 +877,9 @@ function R:ExportSettings()
 		for k, v in pairs(cols.widths or {}) do
 			out[#out + 1] = "columns.widths." .. k .. "=" .. tostring(v)
 		end
+		for k, v in pairs(cols.align or {}) do
+			out[#out + 1] = "columns.align." .. k .. "=" .. tostring(v)
+		end
 	end
 	for i, def in ipairs(R.db.categories) do
 		out[#out + 1] = "cat" .. i .. ".uid=" .. tostring(def.uid)
@@ -985,6 +992,8 @@ function R:ImportSettings(str)
 			SetPath(newSettings, path, order)
 		elseif path:match("^columns%.hidden%.") then
 			SetPath(newSettings, path, raw == "1")
+		elseif path:match("^columns%.align%.") then
+			if raw == "LEFT" or raw == "CENTER" or raw == "RIGHT" then SetPath(newSettings, path, raw) end
 		elseif path:match("^columns%.widths%.") then
 			local n = tonumber(raw)
 			if n then SetPath(newSettings, path, n) end
