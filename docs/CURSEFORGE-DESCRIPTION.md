@@ -1,4 +1,4 @@
-# CurseForge description — paste-ready for Rummage 1.15.0
+# CurseForge description — paste-ready for Rummage 1.29.0
 
 Source of truth: `Rummage/DESCRIPTION.md` (merged in #25, shipped with the
 addon). CurseForge project: https://www.curseforge.com/wow/addons/rummage
@@ -29,8 +29,10 @@ show icons; Rummage shows your inventory.
 [h2]Also included[/h2]
 [list]
 [*] Grid view as an alternative, category sections, saved searches, and full controller (gamepad) navigation.
+[*] Make it yours: show, hide, reorder, resize and align every column; ten themes including Midnight Bronze; any font and text size.
+[*] Category Tools: see why an item is in a category, pin items to the top, and build searches by pointing and clicking.
 [*] Upgrade popups that offer one-click Equip when you loot something better (Pawn-powered when installed).
-[*] Named role/profession kits, restock targets and bank forecasts.
+[*] Named role/profession kits, restock targets, bank forecasts and an action history.
 [*] Profiles and one-string export/import of your whole setup.
 [*] Optional integrations: Auctionator, TradeSkillMaster, Pawn, Can I Mog It?, Scrap, Syndicator. Themes for ElvUI, Tukui, NDui, GW2_UI and EllesmereUI.
 [/list]
