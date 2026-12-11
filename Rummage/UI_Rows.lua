@@ -510,7 +510,7 @@ function UI:SetupItemRow(row, e, index, interactive)
 			else
 				cell:SetPoint("LEFT", row, "LEFT", L.x, 0)
 				cell:SetWidth(L.w)
-				cell:SetJustifyH(col.align)
+				cell:SetJustifyH(R.Columns:Align(col))
 			end
 			cell:Show()
 		end

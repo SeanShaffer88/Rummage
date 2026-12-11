@@ -925,7 +925,8 @@ function UI:UpdateHeaders()
 		b:SetPoint("LEFT", self.colhead, "LEFT", L.x, 0)
 		b:SetWidth(L.w)
 		b.text:SetText(col.title or "")
-		b.text:SetJustifyH(col.align)
+		local align = R.Columns:Align(col)
+		b.text:SetJustifyH(align)
 		if col.headerIcon then
 			b.icon:SetTexture(col.headerIcon)
 			b.icon:Show()
@@ -935,7 +936,7 @@ function UI:UpdateHeaders()
 		local sorted = s.sortKey == col.key
 		b.arrow:SetShown(sorted)
 		b.arrow:ClearAllPoints()
-		if col.align == "RIGHT" then b.arrow:SetPoint("LEFT", 1, 0) else b.arrow:SetPoint("RIGHT", -2, 0) end
+		if align == "RIGHT" then b.arrow:SetPoint("LEFT", 1, 0) else b.arrow:SetPoint("RIGHT", -2, 0) end
 		if s.sortAsc then b.arrow:SetTexCoord(0, 0.5625, 1, 0) else b.arrow:SetTexCoord(0, 0.5625, 0, 1) end
 		local skin = W:Skin()
 		local tc = sorted and skin.accent or skin.dim
@@ -980,6 +981,9 @@ function UI:ShowColumnMenu(anchor)
 		end
 	end
 	items[#items + 1] = { text = "Reset column widths", func = function() wipe(cfg.widths); UI:Layout() end }
+	if cfg.align and next(cfg.align) then
+		items[#items + 1] = { text = "Reset column alignment", func = function() wipe(cfg.align); UI:Layout() end }
+	end
 	items[#items + 1] = { text = "More in settings...", func = function() R.Options:Show("columns") end }
 	W:Menu(anchor, items)
 end

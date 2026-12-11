@@ -2,6 +2,23 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.29.0 — 2026-12-11
+
+Player request (Rocko_Diablo).
+
+**New**
+- **Column alignment**: each text column can now be lined up left, center or right.
+  Open Settings, go to the Columns tab and click the Left / Center / Right button next to a
+  column to change it. The column header follows the same alignment.
+- **"Reset alignment"** button on the Columns tab puts every column back to its usual
+  alignment. Right-clicking a column header also offers "Reset column alignment" once you
+  have changed one.
+- Your alignment choices are saved with your settings and included when you export or
+  import them.
+
+**Verification**
+- 198 offline tests pass, including a new one for column alignment. Not yet tried in the game.
+
 ## 1.28.0 — 2026-12-07
 
 Second player feedback round (tcurse), rebased on 1.27.0.

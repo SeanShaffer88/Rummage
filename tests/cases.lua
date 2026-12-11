@@ -842,6 +842,33 @@ test("columns: a dragged Name width stops flexing; reset restores flex; limits a
   assert(R2.settings.columns.widths.name == 1200 and R2.settings.columns.widths.ilvl == 90, "column width cap is 1200")
 end)
 
+test("columns: each text column can be aligned left, center or right; choice survives export and bad saves", function()
+  local env, R = boot()
+  local C = R.Columns
+  local name, ilvl = C.byKey.name, C.byKey.ilvl
+  assert(C:Align(name) == "LEFT" and C:Align(ilvl) == "RIGHT", "defaults come from the column")
+  C:CycleAlign("name"); assert(C:Align(name) == "CENTER" and R.settings.columns.align.name == "CENTER")
+  C:CycleAlign("name"); assert(C:Align(name) == "RIGHT")
+  C:CycleAlign("name"); assert(C:Align(name) == "LEFT" and R.settings.columns.align.name == nil, "back to default clears the override")
+  C:CycleAlign("ilvl"); assert(C:Align(ilvl) == "LEFT")
+  R.UI:Toggle(); R.UI:Layout()
+  R.Options:Show("columns")
+  local exported = R:ExportSettings()
+  assert(exported:find("columns.align.ilvl=LEFT", 1, true), "export carries alignment")
+  R.settings.columns.align = {}
+  assert(R:ImportSettings(exported)); assert(C:Align(ilvl) == "LEFT", "import restores alignment")
+  local _, R2 = boot(function(e)
+    e.RummageDB = { version = 4, settings = { columns = { order = {}, hidden = {}, widths = {}, align = { name = "MIDDLE", ilvl = "CENTER", [3] = "LEFT" } } } }
+  end)
+  assert(R2.settings.columns.align.name == nil and R2.settings.columns.align[3] == nil, "bad values dropped")
+  assert(R2.Columns:Align(R2.Columns.byKey.ilvl) == "CENTER", "valid value kept")
+  local _, R3 = boot(function(e)
+    e.RummageDB = { version = 4, settings = { columns = { order = {}, hidden = {}, widths = {} } } }
+  end)
+  assert(type(R3.settings.columns.align) == "table", "older saves get an empty alignment map")
+  assert(not env.__errors, "errors: " .. tostring(env.__errors and env.__errors[1]))
+end)
+
 test("right-clicking a bag item uses it when the addon falls back from Blizzard templates", function()
   local env, R = boot()
   env.__failItemTemplates = true
