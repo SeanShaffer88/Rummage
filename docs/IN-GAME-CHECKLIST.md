@@ -25,8 +25,12 @@ Mark each line ✅ pass, ❌ fail (write what happened) or ⏭ skipped.
 - [ ] **Keep Quantities** (`/rum tools`): keep 5 of a 20-stack, sell. Exactly 15 go; the 5 stay
       (needs one free bag slot for the split).
 - [ ] `/rum buyback 1`: the last sold item comes back and the gold leaves.
-- [ ] Footer **Buyback** button appears with a vendor open and a non-empty sale log; left-click
-      buys the latest sale, right-click buys all. It hides when the vendor closes or the log is empty.
+- [ ] The footer **Buyback** button shows when the vendor is open and the sale log has entries.
+      Right-click **Buyback** or enter `/rum junklog` to open the sale list. Neither action buys an
+      item or changes your gold. Select **Buy Back** on one eligible sale to buy that item.
+      Left-click the footer button to buy the latest sale. Hold Shift and right-click the footer
+      button to buy back all eligible sales. The footer button hides when the vendor closes or the
+      sale log is empty.
 - [ ] `/rum history` → **Buy Back** on an Observed sale row: returns that exact stack; the
       button can't be pressed twice while Pending.
 - [ ] Close the vendor mid-sale: selling stops; reopening doesn't resume it.
