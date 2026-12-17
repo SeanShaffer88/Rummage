@@ -529,11 +529,12 @@ function UI:ShowTextWindow(title, text, formURL)
 	end
 	if formURL and not f.formLink then
 		local label = W:Text(f, "normal")
-		label:SetPoint("BOTTOMLEFT", 12, 62)
+		label:SetPoint("BOTTOMLEFT", 12, 79)
 		label:SetText("Form link: click below, then press Ctrl+C")
 		label:SetTextColor(0.96, 0.97, 0.99, 1)
 		local link = CreateFrame("EditBox", nil, f)
-		link:SetSize(486, 22)
+		link:SetSize(486, 39)
+		link:SetMultiLine(true)
 		link:SetPoint("BOTTOMLEFT", 12, 37)
 		link:SetAutoFocus(false)
 		link:SetFontObject(ChatFontNormal or GameFontHighlight)
@@ -548,12 +549,12 @@ function UI:ShowTextWindow(title, text, formURL)
 	f.formURL = formURL
 	if f.formLink then
 		f.formLink:SetText(formURL or "")
-		if formURL then f.formLabel:Show(); f.formLink:Show()
+		if formURL then f.formLink:SetCursorPosition(0); f.formLabel:Show(); f.formLink:Show()
 		else f.formLabel:Hide(); f.formLink:Hide() end
 	end
 	f.scroll:ClearAllPoints()
 	f.scroll:SetPoint("TOPLEFT", 12, -34)
-	f.scroll:SetPoint("BOTTOMRIGHT", -30, formURL and 83 or 40)
+	f.scroll:SetPoint("BOTTOMRIGHT", -30, formURL and 100 or 40)
 	f.title:SetText(title or "")
 	f.edit:SetText(text or "")
 	f:Show()
