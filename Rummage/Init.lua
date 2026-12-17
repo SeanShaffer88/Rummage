@@ -134,7 +134,7 @@ SlashCmdList.RUMMAGE = function(msg)
 		R.Junk:Buyback(rest)
 	elseif cmd == "import" then
 		local ok, err = R:ImportSettings(rest)
-		if ok then R:Print("Settings imported.")
+		if ok then R:Print("Settings imported. Automatic selling is off. Review your junk rules before you turn it on.")
 		else R:Print("Import failed: " .. tostring(err)) end
 	else
 		R:Print(R.L.slashUsage)

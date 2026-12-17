@@ -15,6 +15,8 @@ GB.key = nil          -- "Guild-Realm" of the open vault
 GB.loaded = {}        -- [tab] = true once the server answered that tab's query this visit
 GB.queue = {}         -- tabs still to query (one at a time; each answer queries the next)
 GB.pending = nil      -- tab queried and waiting for GUILDBANKBAGSLOTS_CHANGED
+GB.requested = {}     -- each tab gets at most one request per visit
+local QUERY_WAIT = 2
 GB.liveItems = {}     -- [tab] = true only after a live scan finds a readable item
 GB.tabCount = 0       -- tab metadata available in this visit, not cached metadata
 GB.limits = {}        -- [tab] = { viewable, deposit, remaining } (live only; -1/nil = unlimited)
@@ -147,20 +149,40 @@ end
 -- Tabs are queried one at a time; the answer (GUILDBANKBAGSLOTS_CHANGED) marks that
 -- tab loaded and queries the next. Unloaded tabs are never scanned, so a tab whose
 -- data hasn't arrived yet keeps its cached contents instead of being wiped.
-function GB:QueryNext()
+function GB:ClearPending()
+	if self.queryTimer then self.queryTimer:Cancel(); self.queryTimer = nil end
 	self.pending = nil
+end
+
+function GB:QueryNext()
+	if not self.atBank or self.pending then return end
 	while #self.queue > 0 do
 		local tab = table.remove(self.queue, 1)
 		local lim = self.limits[tab]
-		if lim and lim.viewable and not self.loaded[tab] then
+		if lim and lim.viewable and not self.requested[tab] then
+			self.requested[tab] = true
 			self.pending = tab
+			local deadline = GetTime() + QUERY_WAIT
+			local timer
+			timer = C_Timer.NewTicker(0.25, function()
+				if self.queryTimer ~= timer or GetTime() < deadline then return end
+				self:ClearPending()
+				-- Slot events cannot identify the query that answered. After a missed
+				-- reply, a late event must not confirm a different tab or erase its cache.
+				self.useDefault = true
+				wipe(self.loaded); wipe(self.liveItems)
+				self:QueryNext()
+				R:Fire("DATA_CHANGED")
+			end)
+			self.queryTimer = timer
 			if TryAction("QueryGuildBankTab", tab) then return tab end
-			self.pending = nil
+			self:ClearPending()
 		end
 	end
 end
 
 function GB:QueueTab(tab, front)
+	if self.requested[tab] then return end
 	for i = #self.queue, 1, -1 do if self.queue[i] == tab then table.remove(self.queue, i) end end
 	if front then table.insert(self.queue, 1, tab) else self.queue[#self.queue + 1] = tab end
 	if not self.pending then self:QueryNext() end
@@ -171,7 +193,7 @@ end
 function GB:QueueAvailableTabs()
 	if self.tabCount <= 0 then return end
 	local function add(tab)
-		if self.loaded[tab] or self.pending == tab then return end
+		if self.requested[tab] then return end
 		local lim = self.limits[tab]
 		if not lim or not lim.viewable then return end
 		for _, queued in ipairs(self.queue) do if queued == tab then return end end
@@ -184,7 +206,7 @@ function GB:QueueAvailableTabs()
 end
 
 function GB:HasLiveItems(tab)
-	if not self.atBank or not self:Available() or self.tabCount == 0 then return false end
+	if not self.atBank or self.useDefault or not self:Available() or self.tabCount == 0 then return false end
 	if tab then
 		local lim = self.limits[tab]
 		return self.liveItems[tab] == true and lim ~= nil and lim.viewable
@@ -198,9 +220,9 @@ end
 function GB:OnSlotsChanged()
 	if not self.atBank then return end
 	local answered = self.pending
-	if answered then
+	if answered and not self.useDefault then
 		self.loaded[answered] = true
-		self.pending = nil
+		self:ClearPending()
 	end
 	self:ScanTabs()
 	for tab in pairs(self.loaded) do self:ScanTab(tab) end
@@ -212,7 +234,8 @@ function GB:OnOpened()
 	if self.atBank then return end
 	local key = self:Key()
 	if not key then return end
-	self.atBank, self.key = true, key
+	self.atBank, self.key, self.useDefault = true, key, false
+	wipe(self.requested)
 	if R.Data.me then R.Data.me.guildKey = key end
 	R.Data.atGuildBank = true
 	wipe(self.loaded); wipe(self.queue); wipe(self.limits); wipe(self.liveItems)
@@ -227,7 +250,9 @@ function GB:OnClosed()
 	if not self.atBank then return false end
 	local g = self:Record(self.key)
 	if g then g.lastSeen = time() end
-	self.atBank = false
+	self.atBank, self.useDefault = false, false
+	self:ClearPending()
+	wipe(self.requested)
 	R.Data.atGuildBank = false
 	wipe(self.loaded); wipe(self.queue); wipe(self.limits); wipe(self.liveItems)
 	self.pending, self.tabCount = nil, 0

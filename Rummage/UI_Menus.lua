@@ -465,7 +465,7 @@ function UI:RegisterPopups()
 		timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 	}
 	StaticPopupDialogs["RUMMAGE_IMPORT_SETTINGS"] = {
-		text = "Paste a Rummage settings string (RUM1;...). It replaces your settings, custom categories and auto-junk rules:",
+		text = "Paste a Rummage settings string (RUM1;...). It replaces your settings, custom categories and auto-junk rules. Automatic selling turns off:",
 		button1 = ACCEPT, button2 = CANCEL, hasEditBox = true, maxLetters = 0,
 		OnShow = function(self)
 			local eb = EditBoxOf(self)
@@ -474,7 +474,7 @@ function UI:RegisterPopups()
 		OnAccept = function(self)
 			local eb = EditBoxOf(self)
 			local ok, err = R:ImportSettings(eb and eb:GetText() or "")
-			if ok then R:Print("Settings imported.")
+			if ok then R:Print("Settings imported. Automatic selling is off. Review your junk rules before you turn it on.")
 			else R:Print("Import failed: " .. tostring(err)) end
 		end,
 		EditBoxOnEnterPressed = function(self)

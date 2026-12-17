@@ -228,6 +228,12 @@ local function LogSale(it)
 end
 
 local merchantSession, vendorSerial = 0, 0
+local autoSaleRequest
+
+function Junk:StopForSettingsImport()
+	autoSaleRequest, self.pendingSale = nil, nil
+	if self.CancelSale then self:CancelSale("Settings Imported") end
+end
 
 local function VendorFact(action, status, it, reason, saleLedgerID)
  if R.VendorSession then R.VendorSession:Record(action, status, { session = it and it.vendorSession,
@@ -304,7 +310,7 @@ function Junk:SellAll(confirmed)
   if reason and sold == 0 then R:Print("Sale Stopped: " .. reason) end
   R:Fire("MOVER_CHANGED", false)
  end
- self.CancelSale = function() finish("Cancelled By Player") end
+ self.CancelSale = function(_, reason) finish(reason or "Cancelled By Player") end
  local function observeSale(it)
   local _, totals = self:Inventory()
   local money = GetMoney and GetMoney()
@@ -432,7 +438,11 @@ R:RegisterEvent("MERCHANT_SHOW", function()
 	Junk.pendingSale = nil
 	Junk:AutoRepair()
 	if R.settings.autoSellJunk then
+		local request = {}
+		autoSaleRequest = request
 		C_Timer.After(0.2, function()
+			if autoSaleRequest ~= request then return end
+			autoSaleRequest = nil
 			if session == merchantSession and R.settings.autoSellJunk and MerchantOpen() then Junk:SellAll() end
 		end)
 	end

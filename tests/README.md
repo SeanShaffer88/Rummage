@@ -67,3 +67,24 @@ single report on standard output. This checks the source against a simulated
 client; it does not interact with a running game or its saved settings.
 
 Run `python -I tools/check.py --metadata` to inspect the addon's build, file load order, and saved-setting names without running Lua or reading player settings. This prints one JSON report.
+
+
+### Rummage audit refinements
+
+The mock client covers settings import with automatic selling enabled, a missing
+Guild Bank reply, and an equipment request with and without a matching result.
+It does not prove live game behavior.
+
+For an in-game check on the declared WoW Forever build:
+
+1. Import a test settings string away from a merchant. Make sure the rules
+   appear and the automatic selling box is clear. Review the rules before you
+   turn automatic selling on.
+2. Open the Guild Bank and switch between tabs you can view. Make sure the
+   default window stays available if Rummage cannot confirm the tab contents.
+   Do not move guild items for this check.
+3. Use disposable equipment. Try Equip while you hold an item. The held item
+   must stay on the cursor. Then try Equip with an empty cursor. Check that
+   confirmation appears only for the item in the correct equipment slot.
+   If a bind prompt appears, cancel it once and check that there is no
+   success message.

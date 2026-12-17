@@ -4453,3 +4453,139 @@ test("delayed automatic sale belongs only to its original merchant visit", funct
   env.__runTimers()
   assert(calls == 1, "no sale when the merchant is no longer visible")
 end)
+
+
+test("settings import keeps rules but turns off automatic selling and drops old approvals", function()
+  local env, R = boot()
+  R.settings.autoSellJunk = true
+  assert(R.Junk:EnableRule(assert(R.Junk:PreviewRule("audit cloth"))))
+  local exported = R:ExportSettings()
+  local starts, stops = 0, 0
+  R.Junk.SellAll = function() starts = starts + 1 end
+  R.Junk.CancelSale = function(_, reason) assert(reason == "Settings Imported"); stops = stops + 1 end
+  env.MerchantFrame:Show()
+  env.__ev("MERCHANT_SHOW")
+  local confirmation = {}
+  R.Junk.pendingSale = confirmation
+  assert(not R:ImportSettings("bad"))
+  assert(R.settings.autoSellJunk and R.Junk.pendingSale == confirmation and stops == 0)
+  env.SlashCmdList.RUMMAGE("import " .. exported)
+  assert(not R.settings.autoSellJunk and #R.db.junkRules == 1 and R.db.junkRules[1] == "audit cloth")
+  assert(R.Junk.pendingSale == nil and stops == 1)
+  assert(chatHas(env, "Automatic selling is off"))
+  R.settings.autoSellJunk = true
+  env.__runTimers()
+  assert(starts == 0, "an import clears the earlier timer even if the player re-enables the setting")
+  R:ImportSettings("RUM1;scale=1")
+  assert(not R.settings.autoSellJunk, "an older settings string also leaves automatic selling off")
+end)
+
+test("guild tab timeout advances the queue, keeps the cache, and ignores an ambiguous late answer", function()
+  local env, R = boot(guildEnv)
+  openVault(env)
+  local gb, native = env.__gb, env.GuildBankFrame
+  local first = R.GuildBank:Record().containers[R.API.GUILD_BASE + 1]
+  local cached = first.slots[1].l
+  env.__ev("GUILDBANKFRAME_CLOSED")
+  gb.queried, gb.items[1] = {}, {}
+  native:Show()
+  env.__ev("GUILDBANKFRAME_OPENED")
+  env.__settle(2)
+  assert(#gb.queried == 1 and gb.queried[1] == 1)
+  R.GuildBank:SelectTab(2)
+  env.__now = env.__now + 1
+  env.__tick(1)
+  assert(#gb.queried == 1)
+  env.__now = env.__now + 2
+  env.__tick(1)
+  assert(#gb.queried == 2 and gb.queried[2] == 2, "a lost callback cannot stall the queue")
+  env.__ev("GUILDBANKBAGSLOTS_CHANGED")
+  env.__settle(2)
+  assert(not R.GuildBank:IsLoaded(2) and first.slots[1].l == cached, "late answer neither confirms tab two nor clears the cache")
+  assert(native:IsShown() and not native.rummageHidden, "default vault remains available")
+  env.__now = env.__now + 3
+  env.__tick(2)
+  assert(R.GuildBank.pending == nil and #gb.queried == 2)
+  env.__ev("GUILDBANKFRAME_CLOSED")
+  openVault(env)
+  assert(R.GuildBank:IsLoaded(2), "a fresh visit can load tabs normally")
+end)
+
+test("if a later guild tab stalls, Rummage restores the default vault", function()
+  local env, R = boot(guildEnv)
+  env.GuildBankFrame:Show()
+  env.__ev("GUILDBANKFRAME_OPENED")
+  env.__ev("GUILDBANKBAGSLOTS_CHANGED")
+  env.__settle(3)
+  assert(env.GuildBankFrame.rummageHidden and R.GuildBank:IsLoaded(1))
+  env.__now = env.__now + 3
+  env.__tick(1); env.__settle(3)
+  assert(not env.GuildBankFrame.rummageHidden and env.GuildBankFrame:IsShown())
+  assert(not R.GuildBank:IsLoaded(1))
+end)
+
+local function equipAuditFixture()
+  local env, R = boot()
+  R.settings.upgradeDuration = 0
+  local link = env.__addItem(0, 1, 95001, 1, { name = "Synthetic Helm", ilvl = 20, equip = "INVTYPE_HEAD", class = 4 })
+  R.Upgrade:Test()
+  local popup = assert(env.RummageUpgradePopup)
+  assert(popup:IsShown())
+  env.ClearCursor = function() error("must not clear the cursor") end
+  R.API.PickupContainerItem = function() error("must not pick up the item") end
+  return env, R, link, popup
+end
+
+test("upgrade popup waits for the exact item in the selected equipment slot", function()
+  local env, R, link, popup = equipAuditFixture()
+  local requests = 0
+  env.C_Item.EquipItemByName = function(wanted, target)
+    assert(wanted == link and target == 1)
+    requests = requests + 1
+  end
+  R.Upgrade:EquipCurrent()
+  R.Upgrade:EquipCurrent()
+  assert(requests == 1 and popup:IsShown() and not chatHas(env, "Equipped "))
+  env.__equipped = { [2] = link, [1] = "different gear" }
+  env.__ev("PLAYER_EQUIPMENT_CHANGED", 2)
+  assert(popup:IsShown() and not chatHas(env, "Equipped "))
+  env.__equipped[1] = link
+  env.__bags[0][1] = nil
+  env.__ev("PLAYER_EQUIPMENT_CHANGED", 1)
+  assert(not popup:IsShown() and chatHas(env, "Equipped "), "readback confirms success")
+end)
+
+test("upgrade popup rejects a held item, locked stack, or slot that changed", function()
+  local env, R, link, popup = equipAuditFixture()
+  local requests = 0
+  env.C_Item.EquipItemByName = function() requests = requests + 1 end
+  env.GetCursorInfo = function() return "item", 123, link end
+  R.Upgrade:EquipCurrent()
+  assert(requests == 0 and popup:IsShown())
+  env.GetCursorInfo = function() end
+  env.__bags[0][1].locked = true
+  R.Upgrade:EquipCurrent()
+  assert(requests == 0 and popup:IsShown())
+  env.__bags[0][1].locked = false
+  local read, found = R.API.GetSlotInfo, false
+  R.API.GetSlotInfo = function(bag, slot)
+    if bag == 0 and slot == 1 then
+      if found then env.__addItem(0, 1, 95002, 1, { name = "Replacement" }) end
+      found = true
+    end
+    return read(bag, slot)
+  end
+  R.Upgrade:EquipCurrent()
+  assert(requests == 0 and popup:IsShown())
+end)
+
+test("upgrade popup cannot claim success when the client never confirms equip", function()
+  local env, R, _, popup = equipAuditFixture()
+  local requests = 0
+  env.C_Item.EquipItemByName = function() requests = requests + 1 end
+  R.Upgrade:EquipCurrent()
+  env.__now = env.__now + 9
+  env.__tick(1)
+  assert(requests == 1 and popup:IsShown())
+  assert(chatHas(env, "Equip not confirmed") and not chatHas(env, "Equipped "))
+end)

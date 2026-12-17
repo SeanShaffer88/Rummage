@@ -29,7 +29,7 @@ local queue = {}       -- { link=, id=, target=, detail= }
 local checking = {}    -- itemIDs waiting to be evaluated
 local tries = {}       -- itemID -> retry count while item data loads
 local frame, ticker, shownAt
-local pendingCombatEquip
+local pendingCombatEquip, pendingEquip
 
 ---------------------------------------------------------------------------
 -- Stat diff (1.5.0): "+12 Strength, -3 Stamina" versus the item being replaced.
@@ -199,8 +199,11 @@ function U:Locate(link, id)
 	for _, bag in ipairs(API.InvBagList) do
 		if not (API.KEYRING and bag == API.KEYRING) then
 			for slot = 1, API.GetNumSlots(bag) or 0 do
-				local l, _, _, _, _, itemID = API.GetSlotInfo(bag, slot)
-				if l and ((link and l == link) or (not link and (itemID or R.ItemID(l)) == id)) then return bag, slot, l end
+				local ok, l, _, _, _, _, itemID = pcall(API.GetSlotInfo, bag, slot)
+				if ok and type(l) == "string" and not R.IsSecret(l)
+					and ((link and l == link) or (not link and ((not R.IsSecret(itemID) and itemID) or R.ItemID(l)) == id)) then
+					return bag, slot, l
+				end
 			end
 		end
 	end
@@ -317,7 +320,35 @@ local function Create()
 	end)
 end
 
+local function ReadEquipped(target)
+	local ok, link = pcall(GetInventoryItemLink, "player", target)
+	if not ok or R.IsSecret(link) or (link ~= nil and type(link) ~= "string") then return false end
+	return true, link
+end
+
+local function ObserveEquip()
+	local request = pendingEquip
+	if not request or request.item ~= queue[1] then return end
+	local ok, link = ReadEquipped(request.target)
+	if not ok or link ~= request.item.link then return end
+	pendingEquip = nil
+	R:Print("Equipped " .. link .. ".")
+	U:ShowNext()
+end
+
+local function UnconfirmedEquip()
+	pendingEquip = nil
+	shownAt = GetTime()
+	frame.equip:SetLabel(InCombatLockdown() and "After" or "Equip")
+	R:Print("Equip not confirmed. Check your gear before you try again.")
+end
+
 local function Tick()
+	if pendingEquip then
+		ObserveEquip()
+		if pendingEquip and GetTime() >= pendingEquip.deadline then UnconfirmedEquip() end
+		return
+	end
 	local dur = R.settings.upgradeDuration
 	if dur <= 0 then frame.bar:Hide(); return end
 	local left = dur - (GetTime() - shownAt)
@@ -330,6 +361,8 @@ end
 
 -- Shows the next queued upgrade (removing the current one unless `keep`).
 function U:ShowNext(keep)
+	pendingEquip = nil
+	if not keep then pendingCombatEquip = nil end
 	if not keep and #queue > 0 then table.remove(queue, 1) end
 	-- drop entries that left the bags meanwhile
 	while queue[1] and not self:Locate(queue[1].link) do table.remove(queue, 1) end
@@ -370,12 +403,17 @@ end
 
 function U:EquipCurrent()
 	local q = queue[1]
-	if not q then return end
+	if not q or pendingEquip then return end
 	if InCombatLockdown() then
-		-- Gear can't be swapped in combat: remember the click and equip as soon as combat ends.
 		pendingCombatEquip = q
 		frame.equip:SetLabel("Queued")
 		R:Print("Will equip " .. q.link .. " when combat ends.")
+		return
+	end
+	pendingCombatEquip = nil
+	frame.equip:SetLabel("Equip")
+	if GetCursorInfo() then
+		R:Print("Put down the held item before you equip this upgrade.")
 		return
 	end
 	local bag, slot = self:Locate(q.link)
@@ -383,18 +421,33 @@ function U:EquipCurrent()
 		R:Print("That item is no longer in your bags.")
 		return self:ShowNext()
 	end
-	ClearCursor()
-	API.PickupContainerItem(bag, slot)
-	if q.target and EquipCursorItem then
-		EquipCursorItem(q.target)
-	else
-		local equip = (C_Item and C_Item.EquipItemByName) or EquipItemByName
-		ClearCursor()
-		if equip then equip(q.link, q.target) end
+	local target = q.target
+	local equip = (C_Item and C_Item.EquipItemByName) or _G.EquipItemByName
+	if type(target) ~= "number" or type(equip) ~= "function" then
+		R:Print("Cannot equip this item from the popup.")
+		return
 	end
-	if GetCursorInfo() then ClearCursor() end
-	if pendingCombatEquip == q then pendingCombatEquip = nil end
-	self:ShowNext()
+	local ok, before = ReadEquipped(target)
+	if not ok then
+		R:Print("Cannot check the equipment slot. No equip request was sent.")
+		return
+	end
+	if before == q.link then
+		R:Print("This item is already equipped.")
+		return self:ShowNext()
+	end
+	local slotOK, link, _, _, _, locked = pcall(API.GetSlotInfo, bag, slot)
+	if not slotOK or R.IsSecret(link) or R.IsSecret(locked) or link ~= q.link or locked ~= false then
+		R:Print("The bag item changed or is unavailable. No equip request was sent.")
+		return
+	end
+	-- Do not pick up or clear cursor items. A dispatch or bind prompt is not success.
+	local request = { item = q, target = target, deadline = GetTime() + 8 }
+	pendingEquip = request
+	frame.equip:SetLabel("Wait")
+	local sent = pcall(equip, q.link, target)
+	ObserveEquip()
+	if not sent and pendingEquip == request then UnconfirmedEquip() end
 end
 
 function U:Test()
@@ -426,19 +479,23 @@ function U:Init()
 	end)
 	-- hide/advance when the shown item leaves the bags (equipped manually, sold, banked)
 	R:Listen("DATA_CHANGED", function()
-		if frame and frame:IsShown() and queue[1] and not U:Locate(queue[1].link) then
-			R:Defer("upgradeadvance", function() U:ShowNext() end)
+		local q = queue[1]
+		if not pendingEquip and frame and frame:IsShown() and q and not U:Locate(q.link) then
+			R:Defer("upgradeadvance", function()
+				if not pendingEquip and queue[1] == q and not U:Locate(q.link) then U:ShowNext() end
+			end)
 		end
 	end)
+	R:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function() ObserveEquip() end)
 	R:RegisterEvent("PLAYER_REGEN_ENABLED", function()
 		if pendingCombatEquip and queue[1] == pendingCombatEquip then
 			pendingCombatEquip = nil
 			U:EquipCurrent()
-		elseif frame and frame:IsShown() then
+		elseif not pendingEquip and frame and frame:IsShown() then
 			frame.equip:SetLabel("Equip")
 		end
 	end)
 	R:RegisterEvent("PLAYER_REGEN_DISABLED", function()
-		if frame and frame:IsShown() and queue[1] ~= pendingCombatEquip then frame.equip:SetLabel("After") end
+		if not pendingEquip and frame and frame:IsShown() and queue[1] ~= pendingCombatEquip then frame.equip:SetLabel("After") end
 	end)
 end
