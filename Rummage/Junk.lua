@@ -428,10 +428,13 @@ end
 
 R:RegisterEvent("MERCHANT_SHOW", function()
 	merchantSession = merchantSession + 1
+	local session = merchantSession
 	Junk.pendingSale = nil
 	Junk:AutoRepair()
 	if R.settings.autoSellJunk then
-		C_Timer.After(0.2, function() Junk:SellAll() end)
+		C_Timer.After(0.2, function()
+			if session == merchantSession and R.settings.autoSellJunk and MerchantOpen() then Junk:SellAll() end
+		end)
 	end
 	R:Fire("MERCHANT_CHANGED")
 end)
