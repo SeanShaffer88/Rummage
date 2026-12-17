@@ -4589,3 +4589,56 @@ test("upgrade popup cannot claim success when the client never confirms equip", 
   assert(requests == 1 and popup:IsShown())
   assert(chatHas(env, "Equip not confirmed") and not chatHas(env, "Equipped "))
 end)
+
+local function sharedInputFixture()
+  local env, R = padBoot()
+  env.__failItemTemplates = true
+  R.settings.keyboardNav = true
+  R.settings.combineStacks = true
+  env.__addItem(0, 1, 96001, 6, { name = "Synthetic Cloth", stack = 20 })
+  env.__addItem(0, 2, 96001, 4, { name = "Synthetic Cloth", stack = 20 })
+  R.Data:ScanInventory()
+  open(env, R)
+  local ui = R.UI
+  assert(ui:HandlePadButton("PADDDOWN"))
+  local item = assert(ui.selected)
+  assert(item.slot == 1 and item.slotCount == 6 and item.count == 10)
+  local button = assert(ui.holders[0].buttons[1])
+  local calls = {}
+  R.API.UseContainerItem = function(bag, slot) calls[#calls + 1] = { bag, slot } end
+  local actions = function()
+    button.scripts.OnClick(button, "RightButton")
+    ui.frame.scripts.OnKeyDown(ui.frame, "ENTER")
+    ui:HandlePadButton("PAD1")
+  end
+  return env, R, actions, calls, item
+end
+
+test("fallback mouse, keyboard, and controller use the same verified physical stack", function()
+  local env, _, actions, calls = sharedInputFixture()
+  actions()
+  assert(#calls == 3)
+  for _, target in ipairs(calls) do assert(target[1] == 0 and target[2] == 1) end
+  env.GetCursorInfo = function() return "item", 96002 end
+  actions()
+  assert(#calls == 3, "none uses the selected gear while an item is held")
+end)
+
+for _, state in ipairs({ "replacement", "count changed", "unknown lock", "missing count", "hidden window" }) do
+  test("all addon input paths refuse " .. state, function()
+    local env, R, actions, calls, item = sharedInputFixture()
+    local read = R.API.GetSlotInfo
+    if state == "replacement" then env.__addItem(0, 1, 96002, 6, { name = "Replacement" })
+    elseif state == "count changed" then env.__bags[0][1].count = 4
+    elseif state == "unknown lock" then
+      R.API.GetSlotInfo = function(...)
+        local link, count, icon, quality = read(...)
+        return link, count, icon, quality
+      end
+    elseif state == "missing count" then item.slotCount = nil
+    elseif state == "hidden window" then R.UI.frame.IsVisible = function() return false end
+    end
+    actions()
+    assert(#calls == 0, "unexpected item use")
+  end)
+end

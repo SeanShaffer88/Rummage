@@ -90,9 +90,14 @@ function UI:HandleNavKey(key)
 	end
 	local e = self.selected
 	if not e or not idx then return false end
-	if key == "ENTER" and self:Interactive() and not self.searchAllActive and e.bag and e.slot then
-		local ok, link, count, _, _, locked = pcall(API.GetSlotInfo, e.bag, e.slot)
-		if not ok or R.IsSecret(link) or R.IsSecret(count) or R.IsSecret(locked) or link ~= e.link or locked or (e.slotCount ~= nil and count ~= e.slotCount) then return false end
+	if key == "ENTER" and self.frame:IsVisible() and self:Interactive() and not self.searchAllActive then
+		-- Controller A uses this same path. A held item is never used or dropped here.
+		if not API.UseContainerItem or GetCursorInfo() then return false end
+		local link, state = API.MatchLiveSlot(e.bag, e.slot, e.link, e.slotCount)
+		if not link then
+			if state == "changed" then R:RequestRefresh() end
+			return false
+		end
 		API.UseContainerItem(e.bag, e.slot)
 		return true
 	elseif key == "SPACE" and not self.searchAllActive and e.id then
