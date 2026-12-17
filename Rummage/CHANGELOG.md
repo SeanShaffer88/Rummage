@@ -2,6 +2,17 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.30.3 - 2026-12-17
+
+- Report a problem from Settings > About, or type /rum report.
+- Copy the short report from the game. Open the shared report form from
+  the project README and paste the report there. No account is required.
+- Reports include addon and game versions and a short Guild Bank status.
+  They do not include character names, chat, or item lists.
+- Nothing is sent unless you submit the form. Responses are private.
+- Verified the report window and form submission in WoW: Forever.
+
+
 ## 1.30.2 - 2026-12-17
 
 - Check the item and stack before a bag action starts. If the slot changed,
