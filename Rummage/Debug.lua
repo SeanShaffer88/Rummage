@@ -207,13 +207,8 @@ function D:SupportText()
 	}, "\n")
 end
 
-function D:OpenSupportReport(linkOnly)
-	if linkOnly then
-		R.UI:ShowTextWindow("Copy this link to open the private report form", reportForm)
-	else
-		R.UI:ShowTextWindow("Review and copy the report (Ctrl+C)", self:SupportText())
-		R:Print("Nothing was sent. Type /rum report link for the form.")
-	end
+function D:OpenSupportReport()
+	R.UI:ShowTextWindow("Review and copy the report (Ctrl+C)", self:SupportText(), reportForm)
 end
 
 function D:Command(arg)
