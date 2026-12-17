@@ -2,7 +2,7 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
-## Unreleased
+## 1.30.1 - 2026-12-17
 
 - Keep the default Guild Bank open when Rummage has no live items to show.
   Wait for tab details if they arrive after the vault opens.
