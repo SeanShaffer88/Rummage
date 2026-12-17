@@ -36,15 +36,13 @@ local function FallbackButtonScripts(btn)
 		local bag, slot = bs(self)
 		-- Entries are recycled; compare to the link and physical count saved at render.
 		local expectedLink, expectedCount = self.rummageLink, self.rummageSlotCount
-		if type(expectedLink) ~= "string" or type(expectedCount) ~= "number" or expectedCount < 1
-			or e.bag ~= bag or e.slot ~= slot or e.link ~= expectedLink or e.slotCount ~= expectedCount then
+		if e.bag ~= bag or e.slot ~= slot or e.link ~= expectedLink or e.slotCount ~= expectedCount then
 			R:RequestRefresh()
 			return
 		end
-		local ok, link, count, _, _, locked = pcall(API.GetSlotInfo, bag, slot)
-		if not ok or R.IsSecret(link) or R.IsSecret(count) or R.IsSecret(locked) then return end
-		if link ~= expectedLink or count ~= expectedCount or locked ~= false then
-			R:RequestRefresh()
+		local link, count = API.MatchLiveSlot(bag, slot, expectedLink, expectedCount)
+		if not link then
+			if count == "changed" then R:RequestRefresh() end
 			return
 		end
 		return bag, slot, link, count

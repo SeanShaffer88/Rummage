@@ -47,6 +47,21 @@ else
 	end
 end
 
+-- Shared safety check for addon-owned input actions. The caller supplies
+-- the physical stack count, not the total shown in a combined row.
+function API.MatchLiveSlot(bag, slot, expectedLink, expectedCount)
+	if R.IsSecret(bag) or R.IsSecret(slot) or R.IsSecret(expectedLink) or R.IsSecret(expectedCount)
+		or type(bag) ~= "number" or bag <= -math.huge or bag >= math.huge or bag ~= math.floor(bag)
+		or type(slot) ~= "number" or slot < 1 or slot == math.huge or slot ~= math.floor(slot)
+		or type(expectedLink) ~= "string" or expectedLink == ""
+		or type(expectedCount) ~= "number" or expectedCount < 1
+		or expectedCount == math.huge or expectedCount ~= math.floor(expectedCount) then return end
+	local ok, link, count, _, _, locked = pcall(API.GetSlotInfo, bag, slot)
+	if not ok or R.IsSecret(link) or R.IsSecret(count) or R.IsSecret(locked) then return end
+	if link ~= expectedLink or count ~= expectedCount or locked ~= false then return nil, "changed" end
+	return link, count
+end
+
 ---------------------------------------------------------------------------
 -- Container IDs
 ---------------------------------------------------------------------------
