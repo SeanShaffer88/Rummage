@@ -175,7 +175,7 @@ builders.general = function(p)
 	st:Check("Replace Blizzard bags", "replaceBags", "Requires /reload to take full effect.", function() O:NeedReload() end)
 	st:Check("Replace Blizzard bank", "replaceBank", "Requires /reload to take full effect.", function() O:NeedReload() end)
 	st:Check("Replace Blizzard guild bank", "replaceGuildBank",
-		"The guild vault opens in Rummage's Guild Bank window. Requires /reload to take full effect.", function() O:NeedReload() end)
+		"Rummage takes over after it reads live items in the selected view. Until then the default vault stays open. Requires /reload to take full effect.", function() O:NeedReload() end)
 	st:Check("Open Bank and Guild Bank beside Bags", "dockBeside",
 		"They open next to the Bags window (left if there's room, else right) with the same height and scale, no wider than Bags. Off: they open where you last left them.")
 	st:Check("Lock window position", "locked", "Prevents moving and resizing; the corner scale grips and edge handles are hidden too.",

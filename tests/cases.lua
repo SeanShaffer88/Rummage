@@ -1255,6 +1255,11 @@ local function guildEnv(e)
   e.CloseGuildBankFrame = function() gb.closed = gb.closed + 1 end
   e.CursorHasItem = function() return gb.cursor end
   e.GuildBankFrame = e.CreateFrame("Frame", "GuildBankFrame")
+  e.GuildBankFrame.SetParent = function(frame, parent)
+    frame.parent = parent
+    local hide = frame:GetScript("OnHide")
+    if hide and frame:IsShown() and parent and not parent:IsShown() then hide(frame) end
+  end
   e.GuildBankFrame.shown = false
   gb.add = function(tab, slot, id, count, name)
     e.__items[id] = { name = name or ("Item" .. id), quality = 1 }
@@ -1275,10 +1280,11 @@ test("guild bank: opens in its own window beside Bags, each with its own geometr
   local env, R = boot(guildEnv)
   local Bags, Bank, Guild = R.UI, R.BankUI, R.GuildUI
   assert(Guild and Guild.frame and Guild.frame ~= Bags.frame and Guild.frame ~= Bank.frame, "third window")
-  assert(Guild.view == "guild" and env.GuildBankFrame.rummageHidden, "Blizzard's guild bank hidden")
+  assert(Guild.view == "guild" and not env.GuildBankFrame.rummageHidden, "native vault stays available before live data")
   assert(not Bags.frame:IsShown())
   openVault(env)
   assert(Guild.frame:IsShown() and Bags.frame:IsShown(), "vault opens Guild Bank and Bags")
+  assert(env.GuildBankFrame.rummageHidden, "Blizzard hides only when Rummage can show live items")
   assert(Guild.frame:GetRight() <= Bags.frame:GetLeft(), "Guild Bank sits left of Bags")
   -- independent geometry
   Guild.frame:SetSize(700, 450)
@@ -1314,6 +1320,73 @@ test("guild bank: opens in its own window beside Bags, each with its own geometr
   assert(Guild.frame:IsShown() and not Bags.frame:IsShown(), "guildOpenBags off")
   assert(not env.__errors, "errors: " .. tostring(env.__errors and env.__errors[1]))
 end)
+
+test("guild bank: late tab data keeps the default vault until a live scan", function()
+  local env, R = boot(guildEnv)
+  local gb, native = env.__gb, env.GuildBankFrame
+  local parent, onHide = env.UIParent, function() gb.closed = gb.closed + 1 end
+  native:SetParent(parent)
+  native:SetScript("OnHide", onHide)
+  native:Show()
+  local canRead = false
+  env.GetNumGuildBankTabs = function() return canRead and #gb.tabs or 0 end
+  env.__ev("ADDON_LOADED", "Blizzard_GuildBankUI"); env.__settle(2)
+  env.__ev("GUILDBANKFRAME_OPENED"); env.__settle(2)
+  assert(#gb.queried == 0 and native:GetParent() == parent and native:IsShown(), "default vault not hidden early")
+  assert(not R.GuildUI.frame:IsShown(), "no empty replacement window")
+  canRead = true
+  env.__ev("GUILDBANK_UPDATE_TABS"); env.__settle(2)
+  assert(#gb.queried == 1 and gb.queried[1] == 1, "late metadata starts the tab query")
+  assert(not native.rummageHidden, "a query alone does not hide the vault")
+  env.__ev("GUILDBANKBAGSLOTS_CHANGED"); env.__settle(4)
+  assert(R.GuildUI.frame:IsShown() and native.rummageHidden, "live items permit the replacement")
+  assert(native:GetScript("OnHide") == onHide and gb.closed == 0, "handoff preserves OnHide without closing the vault")
+  env.__ev("GUILDBANKFRAME_CLOSED"); env.__settle(4)
+  assert(not native.rummageHidden and native:GetParent() == parent, "close returns the native parent")
+  assert(native:GetScript("OnHide") == onHide and gb.closed == 0, "close never calls the native handler a second time")
+end)
+
+test("guild bank: missing item reads, auto-open off, and empty tabs preserve the default vault", function()
+  local env, R = boot(guildEnv)
+  local native = env.GuildBankFrame
+  native:SetParent(env.UIParent)
+  native:Show()
+  env.__gb.items[1] = {}
+  openVault(env)
+  assert(not native.rummageHidden and native:GetParent() == env.UIParent, "empty selected tab leaves native visible")
+  assert(not R.GuildUI.frame:IsShown(), "an item on another tab does not take over the current one")
+  R.GuildUI:Open(); env.__settle(3)
+  R.GuildUI:Close(); env.__settle(3)
+  assert(env.__gb.closed == 0, "closing additive window leaves native vault open")
+  env.__ev("GUILDBANKFRAME_CLOSED"); env.__settle(3)
+  env.__gb.add(1, 1, 700, 2, "Copper Ore")
+  R.settings.autoOpen.guild = false
+  openVault(env)
+  assert(not native.rummageHidden and not R.GuildUI.frame:IsShown(), "no handoff with auto-open off")
+  env.__ev("GUILDBANKFRAME_CLOSED"); env.__settle(3)
+  R.settings.autoOpen.guild = true
+  env.GetGuildBankItemLink = function() error("Unavailable item read") end
+  openVault(env)
+  assert(not native.rummageHidden, "failed API reads do not hide the default vault")
+end)
+
+
+test("guild bank: switching to an empty tab restores Blizzard without closing the vault", function()
+  local env, R = boot(guildEnv)
+  local native, gb = env.GuildBankFrame, env.__gb
+  native:SetParent(env.UIParent)
+  native:SetScript("OnHide", function() gb.closed = gb.closed + 1 end)
+  native:Show()
+  gb.items[2] = {}
+  openVault(env)
+  assert(native.rummageHidden and gb.closed == 0, "populated tab takes over safely")
+  R.GuildUI:SetGuildTab(2); env.__settle(4)
+  assert(not native.rummageHidden and native:GetParent() == env.UIParent and gb.closed == 0,
+    "empty tab restores the default frame without closing the session")
+  R.GuildUI:SetGuildTab(1); env.__settle(4)
+  assert(native.rummageHidden and gb.closed == 0, "return to populated tab takes over again")
+end)
+
 
 test("guild bank: tabs are queried one by one, scanned and cached per guild", function()
   local env, R = boot(guildEnv)
