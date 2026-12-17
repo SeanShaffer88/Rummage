@@ -4548,6 +4548,33 @@ test("support report is opt-in and only contains reviewed values", function()
   assert(url:find("^https://docs%.google%.com/forms/d/e/") and not url:find("?", 1, true))
 end)
 
+test("copy window keeps an opaque background behind both report views", function()
+  local env, R = boot()
+  local create = env.CreateFrame
+  local backing, covering, creates = nil, false, 0
+  env.CreateFrame = function(kind, name, ...)
+    local frame = create(kind, name, ...)
+    if name == "RummageTextWindow" .. R.UI.suffix then
+      local texture = frame.CreateTexture
+      frame.CreateTexture = function(self, region, layer)
+        creates = creates + 1
+        assert(layer == "BACKGROUND")
+        local tex = texture(self, region, layer)
+        tex.SetAllPoints = function(_, target) covering = target == frame end
+        tex.SetColorTexture = function(_, r, g, b, a) backing = { r, g, b, a } end
+        return tex
+      end
+    end
+    return frame
+  end
+  env.SlashCmdList.RUMMAGE("report")
+  assert(backing and covering and backing[4] == 1)
+  assert(backing[1] < 0.1 and backing[2] < 0.1 and backing[3] < 0.1)
+  local f = R.UI.textWindow
+  env.SlashCmdList.RUMMAGE("report link")
+  assert(R.UI.textWindow == f and creates == 1 and f.edit:GetText():find("https://", 1, true))
+end)
+
 local function equipAuditFixture()
   local env, R = boot()
   R.settings.upgradeDuration = 0
