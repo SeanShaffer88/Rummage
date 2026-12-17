@@ -19,3 +19,17 @@ Before a future authorized run, record the exact values of `GetBuildInfo()` (ver
 | Recovery | Operation/ticker flags released after every stop/timeout; only a matching addon-owned cursor may be returned; no stale callbacks affect later work | Unperformed |
 
 Offline evidence: 122 native Lua 5.1 cases, including stateful source/cursor/destination and independent merchant/bag/money channels; 19 fake-adapter publication cases. Separate final delivery evidence records actual gate exits, package hashes, mutation results and independent review. No tag/release is created to test the publisher.
+
+
+## Guild Bank fallback (not run in-game)
+
+1. Open a vault with at least one populated tab and one empty or restricted tab.
+2. Confirm Blizzard's vault stays usable before Rummage reads live items.
+3. Confirm Rummage opens when the selected tab returns items. Switch to an empty
+   tab and check that the default vault is available.
+4. Close the vault, then open it again. Confirm neither frame gets stuck hidden.
+5. Turn off Guild vault auto-open and close Bags. Confirm the native vault stays
+   available even when Replace Blizzard guild bank is on.
+6. If the bug persists, save the exact client build, the /rum apicheck result,
+   any Lua error, the selected tab, and whether the default vault shows the same
+   items with Replace Blizzard guild bank off. No deposit or withdrawal is necessary.

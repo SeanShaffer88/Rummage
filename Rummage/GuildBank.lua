@@ -15,6 +15,8 @@ GB.key = nil          -- "Guild-Realm" of the open vault
 GB.loaded = {}        -- [tab] = true once the server answered that tab's query this visit
 GB.queue = {}         -- tabs still to query (one at a time; each answer queries the next)
 GB.pending = nil      -- tab queried and waiting for GUILDBANKBAGSLOTS_CHANGED
+GB.liveItems = {}     -- [tab] = true only after a live scan finds a readable item
+GB.tabCount = 0       -- tab metadata available in this visit, not cached metadata
 GB.limits = {}        -- [tab] = { viewable, deposit, remaining } (live only; -1/nil = unlimited)
 
 -- Every guild bank API is optional: missing ones make the guild window view-only.
@@ -78,7 +80,11 @@ function GB:ScanTabs()
 	local g = self:Record(self.key, true)
 	if not g then return end
 	local n = tonumber(Call("GetNumGuildBankTabs")) or 0
-	n = math.min(n, API.MAX_GUILD_TABS)
+		n = math.min(n, API.MAX_GUILD_TABS)
+	self.tabCount = n
+	-- Zero can mean the server has not sent tab metadata yet. Keep the
+	-- known cache until positive tab metadata arrives.
+	if n <= 0 then return end
 	g.numTabs = n
 	for tab = 1, API.MAX_GUILD_TABS do
 		local bag = API.GUILD_BASE + tab
@@ -97,6 +103,7 @@ function GB:ScanTabs()
 			self.limits[tab] = { viewable = viewable and true or false, deposit = canDeposit and true or false,
 				remaining = tonumber(remaining) }
 			if not viewable then
+				self.liveItems[tab] = nil
 				rec.size = 0
 				wipe(rec.slots)
 			end
@@ -114,9 +121,11 @@ function GB:ScanTab(tab)
 	local rec = g.containers[API.GUILD_BASE + tab]
 	if not rec then return end
 	local slots = rec.slots
+	self.liveItems[tab] = nil
 	for slot = 1, API.GUILD_SLOTS do
 		local link = Call("GetGuildBankItemLink", tab, slot)
-		if type(link) == "string" and not R.IsSecret(link) then
+		if type(link) == "string" and not R.IsSecret(link) and link ~= "" then
+			self.liveItems[tab] = true
 			local icon, count, _, _, quality = Call("GetGuildBankItemInfo", tab, slot)
 			local s = slots[slot]
 			if not s then s = {}; slots[slot] = s end
@@ -145,8 +154,8 @@ function GB:QueryNext()
 		local lim = self.limits[tab]
 		if lim and lim.viewable and not self.loaded[tab] then
 			self.pending = tab
-			Call("QueryGuildBankTab", tab)
-			return tab
+			if TryAction("QueryGuildBankTab", tab) then return tab end
+			self.pending = nil
 		end
 	end
 end
@@ -157,13 +166,45 @@ function GB:QueueTab(tab, front)
 	if not self.pending then self:QueryNext() end
 end
 
+-- A vault can open before tab metadata arrives. Add tabs that become
+-- available later without replacing the request already in flight.
+function GB:QueueAvailableTabs()
+	if self.tabCount <= 0 then return end
+	local function add(tab)
+		if self.loaded[tab] or self.pending == tab then return end
+		local lim = self.limits[tab]
+		if not lim or not lim.viewable then return end
+		for _, queued in ipairs(self.queue) do if queued == tab then return end end
+		self.queue[#self.queue + 1] = tab
+	end
+	local current = tonumber(Call("GetCurrentGuildBankTab")) or 1
+	if current >= 1 and current <= self.tabCount then add(current) end
+	for tab = 1, self.tabCount do add(tab) end
+	if not self.pending then self:QueryNext() end
+end
+
+function GB:HasLiveItems(tab)
+	if not self.atBank or not self:Available() or self.tabCount == 0 then return false end
+	if tab then
+		local lim = self.limits[tab]
+		return self.liveItems[tab] == true and lim ~= nil and lim.viewable
+	end
+	for t = 1, self.tabCount do
+		if self:HasLiveItems(t) then return true end
+	end
+	return false
+end
+
 function GB:OnSlotsChanged()
 	if not self.atBank then return end
 	local answered = self.pending
-	if answered then self.loaded[answered] = true end
+	if answered then
+		self.loaded[answered] = true
+		self.pending = nil
+	end
 	self:ScanTabs()
 	for tab in pairs(self.loaded) do self:ScanTab(tab) end
-	if answered then self:QueryNext() end
+	self:QueueAvailableTabs()
 	R:Fire("DATA_CHANGED")
 end
 
@@ -174,21 +215,13 @@ function GB:OnOpened()
 	self.atBank, self.key = true, key
 	if R.Data.me then R.Data.me.guildKey = key end
 	R.Data.atGuildBank = true
-	wipe(self.loaded); wipe(self.queue); wipe(self.limits)
-	self.pending = nil
+	wipe(self.loaded); wipe(self.queue); wipe(self.limits); wipe(self.liveItems)
+	self.pending, self.tabCount = nil, 0
 	self:ScanTabs()
-	local g = self:Record(key)
-	local cur = tonumber(Call("GetCurrentGuildBankTab")) or 1
-	if g and g.numTabs > 0 then
-		if cur < 1 or cur > g.numTabs then cur = 1 end
-		self.queue[1] = cur
-		for tab = 1, g.numTabs do
-			if tab ~= cur then self.queue[#self.queue + 1] = tab end
-		end
-	end
-	self:QueryNext()
+	self:QueueAvailableTabs()
 	R:Fire("DATA_CHANGED")
 end
+
 
 function GB:OnClosed()
 	if not self.atBank then return false end
@@ -196,8 +229,8 @@ function GB:OnClosed()
 	if g then g.lastSeen = time() end
 	self.atBank = false
 	R.Data.atGuildBank = false
-	wipe(self.loaded); wipe(self.queue); wipe(self.limits)
-	self.pending = nil
+	wipe(self.loaded); wipe(self.queue); wipe(self.limits); wipe(self.liveItems)
+	self.pending, self.tabCount = nil, 0
 	R:Fire("DATA_CHANGED")
 	return true
 end
@@ -353,7 +386,7 @@ function GB:Init()
 	R:RegisterEvent("PLAYER_GUILD_UPDATE", function() GB:UpdateCharGuild() end)
 	R:RegisterEvent("GUILDBANKBAGSLOTS_CHANGED", function() GB:OnSlotsChanged() end)
 	R:RegisterEvent("GUILDBANK_UPDATE_TABS", function()
-		if GB.atBank then GB:ScanTabs(); R:Fire("DATA_CHANGED") end
+		if GB.atBank then GB:ScanTabs(); GB:QueueAvailableTabs(); R:Fire("DATA_CHANGED") end
 	end)
 	R:RegisterEvent("GUILDBANK_UPDATE_MONEY", function()
 		if GB.atBank then GB:ScanTabs(); R:Fire("MONEY_CHANGED") end

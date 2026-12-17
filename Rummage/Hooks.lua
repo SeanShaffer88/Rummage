@@ -125,46 +125,85 @@ function Hooks:InitBank()
 end
 
 ---------------------------------------------------------------------------
--- Guild bank (1.9.0): its own window, like the Bank. Blizzard_GuildBankUI is
--- load-on-demand, so its frame is hidden when it loads (before it is first shown).
+-- Guild Bank: leave the native vault usable until Rummage shows live contents.
 ---------------------------------------------------------------------------
-local function HideGuildBankFrame()
-	local f = _G.GuildBankFrame
-	if not f or f.rummageHidden or not R.settings.replaceGuildBank then return end
-	-- Without the guild bank API Rummage can't show the vault: leave Blizzard's frame alone.
-	if not R.GuildBank:Available() or type(_G.GetGuildInfo) ~= "function" then return end
-	f.rummageHidden = true
-	-- Its OnHide closes the vault: keep it from running while the frame is reparented.
-	local onHide = f.GetScript and f:GetScript("OnHide")
-	if onHide and f:IsShown() then f:SetScript("OnHide", nil) end
-	f:SetParent(hidden)
-	if onHide and f:GetScript("OnHide") == nil then f:SetScript("OnHide", onHide) end
+local nativeGuild, pendingGuildOpen, vaultOpen, guildConfigured
+
+local function ReparentGuildFrame(frame, parent, close)
+	if InCombatLockdown() then return false end
+	local onHide = frame:GetScript("OnHide")
+	if onHide then frame:SetScript("OnHide", nil) end
+	local ok = pcall(function()
+		if close then frame:Hide() end
+		frame:SetParent(parent)
+	end)
+	if onHide then frame:SetScript("OnHide", onHide) end
+	return ok
 end
-Hooks.HideGuildBankFrame = HideGuildBankFrame
+
+local function RestoreGuildFrame(close)
+	local state = nativeGuild
+	if not state then return end
+	if not ReparentGuildFrame(state.frame, state.parent, close) then return end
+	state.frame.rummageHidden = nil
+	nativeGuild = nil
+end
+
+function Hooks:OwnsGuildBank()
+	return nativeGuild ~= nil and nativeGuild.frame == _G.GuildBankFrame
+end
+
+function Hooks:SyncGuildBankFrame(guild)
+	local GB, f = R.GuildBank, _G.GuildBankFrame
+	local ready = vaultOpen and R.settings.replaceGuildBank and guild.frame:IsShown()
+		and guild:GuildLive() and GB:HasLiveItems(guild:GuildTab())
+	if nativeGuild and (not ready or nativeGuild.frame ~= f) then RestoreGuildFrame(not vaultOpen) end
+	if ready and f and not nativeGuild and not f.rummageHidden then
+		local parent = f:GetParent()
+		if ReparentGuildFrame(f, hidden, false) then
+			nativeGuild = { frame = f, parent = parent }
+			f.rummageHidden = true
+		end
+	end
+end
+
+local function PresentGuildWhenReady()
+	local Guild, Bags, GB = R.GuildUI, R.UI, R.GuildBank
+	if not vaultOpen or not GB.atBank or not R.settings.replaceGuildBank then return end
+	if pendingGuildOpen and GB:HasLiveItems(Guild:GuildTab()) then
+		pendingGuildOpen = nil
+		Bags.openedByGuild = not Bags.frame:IsShown()
+		Guild:Open()
+		if R.settings.guildOpenBags and not Bags.frame:IsShown() then Bags:Open() end
+	end
+	Hooks:SyncGuildBankFrame(Guild)
+end
 
 local function GuildOpened()
+	if not vaultOpen then
+		vaultOpen = true
+		guildConfigured = nil
+	end
 	local GB = R.GuildBank
-	if GB.atBank then return end
 	GB:OnOpened()
-	if not GB.atBank or not R.settings.replaceGuildBank then return end
-	HideGuildBankFrame()
+	if not GB.atBank or not R.settings.replaceGuildBank or guildConfigured then return end
+	guildConfigured = true
 	local Bags, Guild = R.UI, R.GuildUI
 	Guild.guildKey = nil  -- always show the open vault
 	if R.settings.guildDefaultTab == "current" then
 		local cur = tonumber(GB.Call("GetCurrentGuildBankTab"))
-		Guild.bagFilter = cur and (R.API.GUILD_BASE + cur) or nil
+		Guild.bagFilter = cur and cur >= 1 and cur <= R.API.MAX_GUILD_TABS and (R.API.GUILD_BASE + cur) or nil
 	else
 		Guild.bagFilter = nil
 	end
-	Bags.openedByGuild = not Bags.frame:IsShown()
-	if R.settings.autoOpen.guild ~= false or Bags.frame:IsShown() then
-		Guild:Open()
-		if R.settings.guildOpenBags and not Bags.frame:IsShown() then Bags:Open() end
-	end
+	pendingGuildOpen = R.settings.autoOpen.guild ~= false or Bags.frame:IsShown()
+	PresentGuildWhenReady()
 	R:RequestRefresh()
 end
 
 local function GuildClosed()
+	vaultOpen, pendingGuildOpen, guildConfigured = false, nil, nil
+	RestoreGuildFrame(true)
 	if not R.GuildBank:OnClosed() then return end
 	local Bags, Guild = R.UI, R.GuildUI
 	if Guild.frame:IsShown() then Guild:Close() end
@@ -175,10 +214,14 @@ end
 
 function Hooks:InitGuildBank()
 	R.GuildBank:Init()
-	HideGuildBankFrame()
+	R:Listen("DATA_CHANGED", function() R:Defer("guild-fallback", PresentGuildWhenReady) end)
 	R:RegisterEvent("ADDON_LOADED", function(_, name)
-		if name == "Blizzard_GuildBankUI" then HideGuildBankFrame() end
+		if name == "Blizzard_GuildBankUI" then R:Defer("guild-fallback", PresentGuildWhenReady) end
 	end)
+	R:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+		if vaultOpen then Hooks:SyncGuildBankFrame(R.GuildUI) else RestoreGuildFrame(true) end
+	end)
+	R:RegisterEvent("PLAYER_GUILD_UPDATE", function() if vaultOpen then GuildOpened() end end)
 	R:RegisterEvent("GUILDBANKFRAME_OPENED", GuildOpened)
 	R:RegisterEvent("GUILDBANKFRAME_CLOSED", GuildClosed)
 	-- Newer clients announce the vault through the interaction manager instead.

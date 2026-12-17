@@ -1124,6 +1124,7 @@ function UI:Refresh()
 	self:UpdateSidebar()
 	self:UpdateTabs()
 	self:UpdateFooter()
+	if self.kind == "guild" then R.Hooks:SyncGuildBankFrame(self) end
 	self:LayoutIfChanged()
 	if self.UpdatePadFocus then self:UpdatePadFocus() end
 end
@@ -1497,7 +1498,7 @@ function UI:OnHide()
 		CloseBankFrame()
 	end
 	-- Likewise only the Guild Bank window closes the guild vault.
-	if self.kind == "guild" and R.GuildBank.atBank and R.settings.replaceGuildBank then
+	if self.kind == "guild" and R.GuildBank.atBank and R.Hooks:OwnsGuildBank() then
 		R.GuildBank.Call("CloseGuildBankFrame")
 	end
 	R:Fire("FRAME_HIDDEN")
