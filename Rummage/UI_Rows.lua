@@ -23,32 +23,69 @@ local function StripButton(btn)
 end
 
 local function FallbackButtonScripts(btn)
+	btn.rummageFallback = true
 	btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	btn:RegisterForDrag("LeftButton")
 	local function bs(self) return self:GetParent():GetID(), self:GetID() end
-	btn:SetScript("OnClick", function(self, button)
+
+	local function liveSlot(self)
+		local row, e = self.rummageRow, self.rummageEntry
+		if InCombatLockdown() or UI.searchAllActive or not UI:Interactive()
+			or not UI.frame:IsVisible() or not self:IsVisible() or not row or not row:IsVisible()
+			or not row.interactive or not e or row.entry ~= e then return end
 		local bag, slot = bs(self)
-		local link, count = API.GetSlotInfo(bag, slot)
-		if link and HandleModifiedItemClick and HandleModifiedItemClick(link) then return end
+		-- Entries are recycled; compare to the link and physical count saved at render.
+		local expectedLink, expectedCount = self.rummageLink, self.rummageSlotCount
+		if type(expectedLink) ~= "string" or type(expectedCount) ~= "number" or expectedCount < 1
+			or e.bag ~= bag or e.slot ~= slot or e.link ~= expectedLink or e.slotCount ~= expectedCount then
+			R:RequestRefresh()
+			return
+		end
+		local ok, link, count, _, _, locked = pcall(API.GetSlotInfo, bag, slot)
+		if not ok or R.IsSecret(link) or R.IsSecret(count) or R.IsSecret(locked) then return end
+		if link ~= expectedLink or count ~= expectedCount or locked ~= false then
+			R:RequestRefresh()
+			return
+		end
+		return bag, slot, link, count
+	end
+
+	btn:SetScript("OnClick", function(self, button)
+		local bag, slot, link, count = liveSlot(self)
+		if not bag then return end
+		if IsAltKeyDown() then
+			if button == "RightButton" then R.Junk:Toggle(self.rummageEntry)
+			elseif button == "LeftButton" then UI:CycleFavorite(self.rummageEntry) end
+			return
+		end
+		local cursor = GetCursorInfo()
+		if cursor then
+			if cursor == "item" and button == "LeftButton" then API.PickupContainerItem(bag, slot) end
+			return
+		end
+		if HandleModifiedItemClick and HandleModifiedItemClick(link) then return end
 		if button == "RightButton" then API.UseContainerItem(bag, slot); return end
-		-- 1.16.0: Shift-click splits a stack in half, matching the secure template's
-		-- native Shift-click behavior (Shift-drag already splits in OnDragStart below).
-		if IsShiftKeyDown and IsShiftKeyDown() and not InCombatLockdown() and API.SplitContainerItem then
-			if count and count > 1 then API.SplitContainerItem(bag, slot, math.floor(count / 2)); return end
+		if button ~= "LeftButton" then return end
+		if IsShiftKeyDown and IsShiftKeyDown() and API.SplitContainerItem and count > 1 then
+			API.SplitContainerItem(bag, slot, floor(count / 2))
+			return
 		end
 		API.PickupContainerItem(bag, slot)
 	end)
 	btn:SetScript("OnDragStart", function(self)
-		local bag, slot = bs(self)
-		-- 1.5.0: Shift-drag splits a stack in half onto the cursor (fallback buttons only;
-		-- the secure Blizzard template already splits on Shift-click).
-		if IsShiftKeyDown and IsShiftKeyDown() and API.SplitContainerItem then
-			local _, count = API.GetSlotInfo(bag, slot)
-			if count and count > 1 then return API.SplitContainerItem(bag, slot, math.floor(count / 2)) end
+		if GetCursorInfo() then return end
+		local bag, slot, _, count = liveSlot(self)
+		if not bag then return end
+		if IsShiftKeyDown and IsShiftKeyDown() and API.SplitContainerItem and count > 1 then
+			return API.SplitContainerItem(bag, slot, floor(count / 2))
 		end
 		API.PickupContainerItem(bag, slot)
 	end)
-	btn:SetScript("OnReceiveDrag", function(self) API.PickupContainerItem(bs(self)) end)
+	btn:SetScript("OnReceiveDrag", function(self)
+		if GetCursorInfo() ~= "item" then return end
+		local bag, slot = liveSlot(self)
+		if bag then API.PickupContainerItem(bag, slot) end
+	end)
 	btn:SetScript("OnEnter", function(self)
 		local bag, slot = bs(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -110,7 +147,7 @@ btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	end)
 	btn:HookScript("OnClick", function(self, button)
 		if not InCombatLockdown() then R.gamepadUI = UI; R:Fire("GAMEPAD_CONTEXT_CHANGED") end
-		if IsAltKeyDown() and self.rummageEntry then
+		if not self.rummageFallback and IsAltKeyDown() and self.rummageEntry then
 			if GetCursorInfo() then ClearCursor() end
 			if button == "RightButton" then R.Junk:Toggle(self.rummageEntry)
 			else UI:CycleFavorite(self.rummageEntry) end
@@ -138,6 +175,7 @@ function UI:EndButtons()
 			btn:Hide()
 			btn:ClearAllPoints()
 			btn.rummageRow, btn.rummageEntry, btn.rummageLevel = nil, nil, nil
+			btn.rummageLink, btn.rummageSlotCount = nil, nil
 		end
 	end
 	-- swap the two sets instead of copying
@@ -158,6 +196,7 @@ function UI:AttachButton(target, e, level)
 		btn.rummageLevel = level
 	end
 	btn.rummageEntry = e
+	if btn.rummageFallback then btn.rummageLink, btn.rummageSlotCount = e.link, e.slotCount end
 	self.keepButtons[btn] = true
 end
 

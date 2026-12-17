@@ -3910,7 +3910,7 @@ test("grid badge settings survive garbage in SavedVariables and export/import ro
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
 
-test("fallback item buttons split half on shift-click like the secure template, never in combat", function()
+test("fallback item buttons split half on shift-click and block item actions in combat", function()
   local env, R = boot()
   env.__failItemTemplates = true
   env.__addItem(0, 1, 780, 10, { name = "Bandage", stack = 20 })
@@ -3927,14 +3927,13 @@ test("fallback item buttons split half on shift-click like the secure template, 
   env.__split = nil
   env.__combat = true
   button.scripts.OnClick(button, "LeftButton")
-  assert(not env.__split and env.__picked, "in combat shift-click falls back to a plain pickup, no split")
+  assert(not env.__split and not env.__picked, "in combat the fallback does not act on the slot")
   env.__shift = false; env.__combat = false
-  env.__addItem(0, 2, 781, 1, { name = "Ring" })
-  R.Data:ScanInventory(); env.__settle(2)
-  local b2 = R.UI:GetItemButton(0, 2)
+  env.__addItem(0, 1, 780, 1, { name = "Bandage", stack = 20 })
+  R.Data:ScanInventory(); R.UI:Refresh(); env.__settle(2)
   env.__shift = true
-  b2.scripts.OnClick(b2, "LeftButton")
-  assert(not env.__split and env.__picked and env.__picked[2] == 2, "shift-click on a single item picks up without splitting")
+  button.scripts.OnClick(button, "LeftButton")
+  assert(not env.__split and env.__picked and env.__picked[2] == 1, "shift-click on a single item picks up without splitting")
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
 end)
 
@@ -4343,4 +4342,114 @@ test("options pickers are dropdowns and the Unequipped rail icon is grayed out",
   R.Data:ScanInventory()
   R.UI:Refresh(); env.__settle(2)
   assert(not env.__errors, tostring(env.__errors and env.__errors[1]))
+end)
+
+local function fallbackSafetyFixture()
+  local env, R = boot()
+  env.__failItemTemplates = true
+  env.__addItem(0, 1, 94001, 6, { name = "Synthetic stack", stack = 20 })
+  R.Data:ScanInventory()
+  open(env, R)
+  local btn = assert(R.UI.holders[0].buttons[1])
+  assert(btn.rummageEntry and btn.rummageEntry.slotCount == 6)
+  local calls = {}
+  for _, name in ipairs({ "UseContainerItem", "PickupContainerItem", "SplitContainerItem" }) do
+    R.API[name] = function() calls[#calls + 1] = name end
+  end
+  return env, R, btn, calls
+end
+
+for _, state in ipairs({ "replacement", "changed count", "locked", "missing", "unknown lock", "read error", "hidden row", "combat" }) do
+  test("fallback item actions stop for " .. state, function()
+    local env, R, btn, calls = fallbackSafetyFixture()
+    local getSlot = R.API.GetSlotInfo
+    if state == "replacement" then env.__addItem(0, 1, 94002, 6, { name = "Replacement" })
+    elseif state == "changed count" then env.__bags[0][1].count = 5
+    elseif state == "locked" then env.__bags[0][1].locked = true
+    elseif state == "missing" then env.__bags[0][1] = nil
+    elseif state == "unknown lock" then
+      R.API.GetSlotInfo = function(...)
+        local link, count, icon, quality = getSlot(...)
+        return link, count, icon, quality
+      end
+    elseif state == "read error" then R.API.GetSlotInfo = function() error("unavailable slot") end
+    elseif state == "hidden row" then btn.rummageRow:Hide()
+    elseif state == "combat" then env.__combat = true end
+
+    btn.scripts.OnClick(btn, "RightButton")
+    btn.scripts.OnClick(btn, "LeftButton")
+    env.__shift = true
+    btn.scripts.OnClick(btn, "LeftButton")
+    btn.scripts.OnDragStart(btn)
+    env.GetCursorInfo = function() return "item", 12345 end
+    btn.scripts.OnReceiveDrag(btn)
+    assert(#calls == 0, "unexpected action: " .. tostring(calls[1]))
+  end)
+end
+
+test("a valid fallback row accepts an item drop and preserves Alt item marks", function()
+  local env, R, btn, calls = fallbackSafetyFixture()
+  env.GetCursorInfo = function() return "item", 12345 end
+  btn.scripts.OnReceiveDrag(btn)
+  btn.scripts.OnClick(btn, "LeftButton")
+  btn.scripts.OnClick(btn, "RightButton")
+  assert(#calls == 2 and calls[1] == "PickupContainerItem" and calls[2] == "PickupContainerItem")
+  env.IsAltKeyDown = function() return true end
+  env.ClearCursor = function() error("do not clear the held item") end
+  btn.scripts.OnClick(btn, "RightButton")
+  btn.scripts.OnClick(btn, "LeftButton")
+  assert(#calls == 2 and R.db.junk[94001] and R.db.favorites[94001], "Alt clicks only mark the item")
+end)
+
+test("combined fallback rows verify the physical stack, not the displayed total", function()
+  local env, R, btn, calls = fallbackSafetyFixture()
+  R.settings.combineStacks = true
+  env.__addItem(0, 2, 94001, 6, { name = "Synthetic stack", stack = 20 })
+  R.Data:ScanInventory()
+  R.UI:Refresh()
+  assert(btn.rummageEntry.count == 12 and btn.rummageEntry.slotCount == 6)
+  btn.scripts.OnClick(btn, "RightButton")
+  assert(#calls == 1 and calls[1] == "UseContainerItem", "the original physical stack is still valid")
+end)
+
+test("a fallback button rejects an entry recycled before redraw", function()
+  local env, R, btn, calls = fallbackSafetyFixture()
+  local link = env.__addItem(0, 1, 94002, 6, { name = "Replacement" })
+  btn.rummageEntry.link = link
+  btn.rummageEntry.id = 94002
+  env.IsAltKeyDown = function() return true end
+  btn.scripts.OnClick(btn, "RightButton")
+  assert(#calls == 0 and not R.db.junk[94002], "redraw must happen before acting on the new item")
+end)
+
+test("delayed automatic sale belongs only to its original merchant visit", function()
+  local env, R = boot()
+  local calls, timerStart = 0, #env.__timers
+  R.Junk.SellAll = function() calls = calls + 1 end
+  local function show()
+    env.MerchantFrame:Show()
+    env.__ev("MERCHANT_SHOW")
+  end
+  local function close()
+    env.MerchantFrame:Hide()
+    env.__ev("MERCHANT_CLOSED")
+  end
+  R.settings.autoSellJunk = true
+  show()
+  close()
+  show()
+  assert(#env.__timers > timerStart)
+  env.__runTimers()
+  assert(calls == 1, "only the new visit can sell")
+  close()
+  show()
+  R.settings.autoSellJunk = false
+  env.__runTimers()
+  assert(calls == 1, "turning the setting off cancels a pending start")
+  close()
+  R.settings.autoSellJunk = true
+  show()
+  env.MerchantFrame:Hide()
+  env.__runTimers()
+  assert(calls == 1, "no sale when the merchant is no longer visible")
 end)
