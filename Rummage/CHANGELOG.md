@@ -2,6 +2,19 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.30.2 - 2026-12-17
+
+- Check the item and stack before a bag action starts. If the slot changed,
+  is locked, or the cursor holds an item, do not act.
+- Cancel a pending automatic sale when the merchant window closes.
+- Keep junk rules when you import settings, but turn automatic selling off.
+  Review the rules before you turn it back on.
+- Keep the default Guild Bank available if a tab does not respond.
+- Report an upgrade as complete only when the item is in the correct slot.
+- Mouse and keyboard tests passed in WoW: Forever. Controller input passed
+  offline tests only. A physical controller was not tested.
+
+
 ## 1.30.1 - 2026-12-17
 
 - Keep the default Guild Bank open when Rummage has no live items to show.
