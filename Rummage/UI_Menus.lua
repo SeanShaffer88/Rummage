@@ -490,7 +490,7 @@ end
 ---------------------------------------------------------------------------
 -- Copy window (inventory export, 1.5.0): a read-only multi-line box to Ctrl+C from.
 ---------------------------------------------------------------------------
-function UI:ShowTextWindow(title, text)
+function UI:ShowTextWindow(title, text, formURL)
 	local f = self.textWindow
 	if not f then
 		f = CreateFrame("Frame", "RummageTextWindow" .. UI.suffix, UIParent, API.Backdrop)
@@ -502,16 +502,23 @@ function UI:ShowTextWindow(title, text)
 		f:RegisterForDrag("LeftButton")
 		f:SetScript("OnDragStart", f.StartMoving)
 		f:SetScript("OnDragStop", f.StopMovingOrSizing)
+		-- Keep copied text legible over bright scenery and any addon theme.
+		-- A plain texture does not depend on the optional backdrop mixin.
+		local background = f:CreateTexture(nil, "BACKGROUND")
+		background:SetAllPoints(f)
+		background:SetColorTexture(0.06, 0.07, 0.09, 1)
 		f.title = W:Text(f, "normal")
+		f.title:SetTextColor(0.96, 0.97, 0.99, 1)
 		f.title:SetPoint("TOPLEFT", 12, -10)
 		local scroll = CreateFrame("ScrollFrame", "RummageTextWindowScroll" .. UI.suffix, f, "UIPanelScrollFrameTemplate")
 		scroll:SetPoint("TOPLEFT", 12, -34)
-		scroll:SetPoint("BOTTOMRIGHT", -30, 40)
+		f.scroll = scroll
 		local eb = CreateFrame("EditBox", nil, scroll)
 		eb:SetMultiLine(true)
 		eb:SetAutoFocus(false)
 		eb:SetWidth(470)
 		eb:SetFontObject(ChatFontNormal or GameFontHighlight)
+		eb:SetTextColor(0.96, 0.97, 0.99, 1)
 		eb:SetScript("OnEscapePressed", function() f:Hide() end)
 		scroll:SetScrollChild(eb)
 		f.edit = eb
@@ -520,10 +527,38 @@ function UI:ShowTextWindow(title, text)
 		tinsert(UISpecialFrames, "RummageTextWindow" .. UI.suffix)
 		self.textWindow = f
 	end
+	if formURL and not f.formLink then
+		local label = W:Text(f, "normal")
+		label:SetPoint("BOTTOMLEFT", 12, 79)
+		label:SetText("Form link: click below, then press Ctrl+C")
+		label:SetTextColor(0.96, 0.97, 0.99, 1)
+		local link = CreateFrame("EditBox", nil, f)
+		link:SetSize(486, 39)
+		link:SetMultiLine(true)
+		link:SetPoint("BOTTOMLEFT", 12, 37)
+		link:SetAutoFocus(false)
+		link:SetFontObject(ChatFontNormal or GameFontHighlight)
+		link:SetTextColor(0.55, 0.82, 1, 1)
+		link:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+		link:SetScript("OnEscapePressed", function() f:Hide() end)
+		link:SetScript("OnTextChanged", function(self, userInput)
+			if userInput and f.formURL then self:SetText(f.formURL); self:HighlightText() end
+		end)
+		f.formLabel, f.formLink = label, link
+	end
+	f.formURL = formURL
+	if f.formLink then
+		f.formLink:SetText(formURL or "")
+		if formURL then f.formLink:SetCursorPosition(0); f.formLabel:Show(); f.formLink:Show()
+		else f.formLabel:Hide(); f.formLink:Hide() end
+	end
+	f.scroll:ClearAllPoints()
+	f.scroll:SetPoint("TOPLEFT", 12, -34)
+	f.scroll:SetPoint("BOTTOMRIGHT", -30, formURL and 100 or 40)
 	f.title:SetText(title or "")
 	f.edit:SetText(text or "")
-	f.edit:HighlightText()
 	f:Show()
 	f.edit:SetFocus()
+	f.edit:HighlightText()
 end
 end

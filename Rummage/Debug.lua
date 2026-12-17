@@ -168,6 +168,49 @@ function D:Report()
 	if not was then R:SetDebug(false) end
 end
 
+-- Support reports are opt-in. Use only fixed labels and strictly formatted
+-- version numbers. Never include raw errors, chat, paths, or saved variables.
+local reportForm = "https://docs.google.com/forms/d/e/1FAIpQLSfeHzK6NKPWhZCea_btH4C5gKUP1xcdn_A663bj12ypCH6cow/viewform"
+local lastGuildState
+
+local function ReportGuildState()
+	local gb = R.GuildBank
+	if not gb or not gb.atBank then return nil end
+	if not R.settings.replaceGuildBank then return "Replacement is off"
+	elseif gb.useDefault then return "A tab timed out; default vault kept"
+	elseif R.Hooks:OwnsGuildBank() then return "Rummage list took over"
+	elseif R.settings.autoOpen.guild == false and not R.UI.frame:IsShown() then return "Automatic opening is off; Bags is closed"
+	elseif gb.pending then return "Waiting for a tab response"
+	else return "Default vault kept; no confirmed list takeover" end
+end
+
+function D:RememberGuildReport()
+	local state = ReportGuildState()
+	if state then lastGuildState = state end
+end
+
+local function ReportVersion(value, pattern)
+	if type(value) ~= "string" or R.IsSecret(value) or #value > 24 then return "Unknown" end
+	return value:match(pattern) and value or "Unknown"
+end
+
+function D:SupportText()
+	local version, build
+	if GetBuildInfo then version, build = GetBuildInfo() end
+	return table.concat({
+		"Addon: Rummage",
+		"Addon version: " .. ReportVersion(R.version, "^%d+%.%d+%.%d+$"),
+		"WoW version: " .. ReportVersion(version, "^%d+%.%d+%.%d+$"),
+		"WoW build: " .. ReportVersion(build, "^%d+$"),
+		"Guild Bank startup view: " .. (R.settings.guildDefaultTab == "all" and "All tabs" or "Current tab"),
+		"Guild Bank status: " .. (ReportGuildState() or lastGuildState or "No open or recent visit"),
+	}, "\n")
+end
+
+function D:OpenSupportReport()
+	R.UI:ShowTextWindow("Review and copy the report (Ctrl+C)", self:SupportText(), reportForm)
+end
+
 function D:Command(arg)
 	arg = (arg or ""):lower()
 	if arg == "report" then self:Report()

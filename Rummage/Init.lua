@@ -98,6 +98,8 @@ SlashCmdList.RUMMAGE = function(msg)
 		R:Print("Window position reset.")
 	elseif cmd == "upgrade" then
 		R.Upgrade:Test()
+	elseif cmd == "report" then
+		R.Debug:OpenSupportReport()
 	elseif cmd == "debug" then
 		R.Debug:Command(rest)
 	elseif cmd == "keys" then

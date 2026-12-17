@@ -4524,6 +4524,66 @@ test("if a later guild tab stalls, Rummage restores the default vault", function
   assert(not R.GuildBank:IsLoaded(1))
 end)
 
+test("support report is opt-in and only contains reviewed values", function()
+  local env, R = boot(guildEnv)
+  R.version = "1.30.2"
+  env.GetBuildInfo = function() return "1.60.1", "71427" end
+  local gb = R.GuildBank
+  gb.atBank, gb.useDefault, gb.key = true, true, "PRIVATE_GUILD"
+  R.settings.guildDefaultTab = "all"
+  local output = R.Debug:SupportText()
+  assert(output:find("1.30.2", 1, true) and output:find("71427", 1, true))
+  assert(output:find("All tabs", 1, true) and output:find("A tab timed out", 1, true))
+  assert(not output:find("PRIVATE_GUILD", 1, true) and not R.UI.textWindow)
+  R.Debug:RememberGuildReport()
+  gb.atBank = false
+  assert(R.Debug:SupportText():find("A tab timed out", 1, true))
+  R.version = "PRIVATE_PLAYER"
+  env.GetBuildInfo = function() return "PRIVATE_PATH", "12\nPRIVATE_CHAT" end
+  assert(not R.Debug:SupportText():find("PRIVATE", 1, true))
+  env.SlashCmdList.RUMMAGE("report")
+  assert(R.UI.textWindow and R.UI.textWindow.edit:GetText() == R.Debug:SupportText())
+  local url = R.UI.textWindow.formLink:GetText()
+  assert(url:find("^https://docs%.google%.com/forms/d/e/") and not url:find("?", 1, true))
+end)
+
+test("copy window keeps an opaque background and isolates the form footer", function()
+  local env, R = boot()
+  local create = env.CreateFrame
+  local backing, covering, creates = nil, false, 0
+  env.CreateFrame = function(kind, name, ...)
+    local frame = create(kind, name, ...)
+    if name == "RummageTextWindow" .. R.UI.suffix then
+      local texture = frame.CreateTexture
+      frame.CreateTexture = function(self, region, layer)
+        creates = creates + 1
+        assert(layer == "BACKGROUND")
+        local tex = texture(self, region, layer)
+        tex.SetAllPoints = function(_, target) covering = target == frame end
+        tex.SetColorTexture = function(_, r, g, b, a) backing = { r, g, b, a } end
+        return tex
+      end
+    end
+    return frame
+  end
+  env.SlashCmdList.RUMMAGE("report")
+  assert(backing and covering and backing[4] == 1)
+  assert(backing[1] < 0.1 and backing[2] < 0.1 and backing[3] < 0.1)
+  local f = R.UI.textWindow
+  assert(f.formLink:IsShown() and f.formLabel:IsShown())
+  local url = f.formLink:GetText()
+  assert(url:find("^https://docs%.google%.com/forms/"))
+  assert(not f.edit:GetText():find("https://", 1, true))
+  f.formLink:SetText("not the form")
+  f.formLink.scripts.OnTextChanged(f.formLink, true)
+  assert(f.formLink:GetText() == url)
+  env.SlashCmdList.RUMMAGE("apicheck export")
+  assert(R.UI.textWindow == f and creates == 1)
+  assert(not f.formLink:IsShown() and not f.formLabel:IsShown() and f.formLink:GetText() == "")
+  env.SlashCmdList.RUMMAGE("report")
+  assert(f.formLink:IsShown() and f.formLink:GetText() == url)
+end)
+
 local function equipAuditFixture()
   local env, R = boot()
   R.settings.upgradeDuration = 0

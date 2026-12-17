@@ -202,6 +202,7 @@ local function GuildOpened()
 end
 
 local function GuildClosed()
+	if R.Debug then R.Debug:RememberGuildReport() end
 	vaultOpen, pendingGuildOpen, guildConfigured = false, nil, nil
 	RestoreGuildFrame(true)
 	if not R.GuildBank:OnClosed() then return end
