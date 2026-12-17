@@ -4524,6 +4524,30 @@ test("if a later guild tab stalls, Rummage restores the default vault", function
   assert(not R.GuildBank:IsLoaded(1))
 end)
 
+test("support report is opt-in and only contains reviewed values", function()
+  local env, R = boot(guildEnv)
+  R.version = "1.30.2"
+  env.GetBuildInfo = function() return "1.60.1", "71427" end
+  local gb = R.GuildBank
+  gb.atBank, gb.useDefault, gb.key = true, true, "PRIVATE_GUILD"
+  R.settings.guildDefaultTab = "all"
+  local output = R.Debug:SupportText()
+  assert(output:find("1.30.2", 1, true) and output:find("71427", 1, true))
+  assert(output:find("All tabs", 1, true) and output:find("A tab timed out", 1, true))
+  assert(not output:find("PRIVATE_GUILD", 1, true) and not R.UI.textWindow)
+  R.Debug:RememberGuildReport()
+  gb.atBank = false
+  assert(R.Debug:SupportText():find("A tab timed out", 1, true))
+  R.version = "PRIVATE_PLAYER"
+  env.GetBuildInfo = function() return "PRIVATE_PATH", "12\nPRIVATE_CHAT" end
+  assert(not R.Debug:SupportText():find("PRIVATE", 1, true))
+  env.SlashCmdList.RUMMAGE("report")
+  assert(R.UI.textWindow and R.UI.textWindow.edit:GetText() == R.Debug:SupportText())
+  env.SlashCmdList.RUMMAGE("report link")
+  local url = R.UI.textWindow.edit:GetText()
+  assert(url:find("^https://docs%.google%.com/forms/d/e/") and not url:find("?", 1, true))
+end)
+
 local function equipAuditFixture()
   local env, R = boot()
   R.settings.upgradeDuration = 0

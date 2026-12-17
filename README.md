@@ -19,6 +19,12 @@ Download Malikor’s bags and bank add-on. Do not install it alongside SNRN’s 
   Forever client you actually launch, then `/reload`. The final path should
   contain `Interface\AddOns\Rummage\Rummage.toc`.
 
+## Report a problem
+
+Use the [private addon report form](https://docs.google.com/forms/d/e/1FAIpQLSfeHzK6NKPWhZCea_btH4C5gKUP1xcdn_A663bj12ypCH6cow/viewform).
+Enter the addon name and describe what happened. No sign-in or email is required.
+Do not include character names, chat or inventory lists.
+
 ## Help and reference
 
 <details>

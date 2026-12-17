@@ -673,6 +673,12 @@ builders.about = function(p)
 	st:Note("Routed to Rummage: " .. (R.Hooks:BoundKeys() or "none"))
 	st:Header("Slash commands")
 	st:Note("/rum  toggle bags\n/rum bank  toggle bank\n/rum guild  toggle guild bank\n/rum search <text>\n/rum config\n/rum restack\n/rum sell\n/rum buyback [n|all]\n/rum junklog · /rum history\n/rum gold  ·  /rum mail  ·  /rum perf\n/rum inventory  ·  /rum apicheck [export]\n/rum conflicts\n/rum reset  (window position)\n/rum export · /rum import <string>")
+	st:Header("Report a problem")
+	st:Place(W:Button(p, "Report a Problem", COL2 - 30, 20,
+		function() R.Debug:OpenSupportReport(false) end), 20, 4)
+	st:Place(W:Button(p, "Copy Report Form Link", COL2 - 30, 20,
+		function() R.Debug:OpenSupportReport(true) end), 20, 4)
+	st:Note("Review and copy the short report. Paste it into the optional field on the form. Nothing is sent from the game.", true)
 	st:Header("Settings sharing")
 	local expB = W:Button(p, "Export settings...", COL2 - 30, 20, function() StaticPopup_Show("RUMMAGE_EXPORT_SETTINGS") end)
 	st:Place(expB, 20, 4)
