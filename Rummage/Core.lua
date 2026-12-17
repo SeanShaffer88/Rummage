@@ -1072,6 +1072,9 @@ function R:ImportSettings(str)
 		if ruleVals[i] and ruleVals[i] ~= "" then newRules[#newRules + 1] = ruleVals[i] end
 	end
 
+	-- A settings string can replace sale rules; it cannot authorize automatic sales.
+	newSettings.autoSellJunk = false
+	if R.Junk then R.Junk:StopForSettingsImport() end
 	wipe(R.settings)
 	for k, v in pairs(newSettings) do R.settings[k] = v end
 	if hasCats or vals["categories.present"] == "1" then R.db.categories = newCats end
