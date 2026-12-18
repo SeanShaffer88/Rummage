@@ -612,6 +612,22 @@ local function SanitizeChar(c)
 		end
 		c.currencies = cur
 	end
+	-- 1.30.4: goldLog entries are read with numeric compares in Extras, so a
+	-- hand-edited or corrupted log must be repaired here like every other field:
+	-- keep only { d = day, m = copper } entries with finite numbers, newest last,
+	-- capped at the same 90 entries the recorder keeps.
+	if c.goldLog ~= nil then
+		local log = {}
+		if type(c.goldLog) == "table" then
+			for _, e in ipairs(c.goldLog) do
+				if type(e) == "table" and FiniteNonnegative(e.d) and FiniteNonnegative(e.m) then
+					log[#log + 1] = { d = floor(e.d), m = e.m }
+				end
+			end
+		end
+		while #log > 90 do table.remove(log, 1) end
+		c.goldLog = log
+	end
 	return true
 end
 

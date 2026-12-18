@@ -108,6 +108,7 @@ function Tooltip:SearchText(e)
 	local hit = searchCache[id]
 	if hit ~= nil then return hit end
 	local text = ""
+	local found = false
 	if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
 		local ok, data = pcall(C_TooltipInfo.GetHyperlink, e.link)
 		if ok and type(data) == "table" and type(data.lines) == "table" then
@@ -119,8 +120,13 @@ function Tooltip:SearchText(e)
 				end
 			end
 			text = table.concat(parts, " "):lower()
+			found = #parts > 0
 		end
 	end
+	-- 1.30.4: a miss means the client had no tooltip data for this item yet.
+	-- Caching it would hide the item from tooltip: searches for the whole
+	-- session, so only cache text that was actually read.
+	if not found then return "" end
 	if searchCount >= 2000 then wipe(searchCache); searchCount = 0 end
 	searchCache[id] = text
 	searchCount = searchCount + 1
