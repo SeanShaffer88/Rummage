@@ -1,6 +1,31 @@
 # Rummage 1.1.0 — Audit & Optimization Report
 
 Target: WoW Forever beta (Mainline UI tree, Lua 5.1, `## Interface: 16001`).
+
+## Re-check at 1.30.4 — 2026-12-17
+
+The mock suite now ships in the repo (`tests/run.py`, gate: `tools/check.py`) and was
+re-run in full against the 1.30.4 code on the current client build, 1.60.1.71427:
+all 230 offline cases pass and the gate is clean (TOC lint, file headers, tests).
+The design properties this report relies on were re-verified by line review at 1.30.4:
+entry/slot/display pooling, bounded caches (item info 5,000 links, compiled searches
+300, tooltip search text 2,000 item IDs, upgrade results 2,000 links), OnUpdate
+handlers that exist only while a window or transfer is active, and refresh coalesced
+and rate-limited to about 12 per second.
+
+The allocation and timing numbers in §4 and §5 below were measured at 1.1.0 with a
+one-off profiler harness that is **not** in the repo, so they were not re-measured for
+this re-check and must be read as 1.1.0 results, not current measurements. Modules
+added since 1.1.0 (`Kits.lua`, `KitsUI.lua`, `PlanningUI.lua`, `UI_Gamepad.lua`,
+`InventoryPlan.lua`, and others) were covered by the line review and the mock suite,
+not by the 1.1.0 profiler.
+
+Fixes from the 1.30.4 pass: the declared build stamp was updated to 1.60.1.71427;
+saved gold histories are now sanitized and capped at 90 entries on load (a corrupted
+history could previously break the gold report); and the tooltip-text search cache no
+longer stores an empty result for an item whose tooltip data has not loaded yet, which
+used to hide that item from `tooltip:` searches for the rest of the session. Both fixes
+have regression cases in `tests/cases.lua` that fail without them.
 Method: line-by-line review, then every file loaded and exercised under a real Lua 5.1 VM against a mocked WoW API (33-step gameplay scenario, combat-lockdown suite, modern bank-tab client suite, corrupted-SavedVariables suite) and an allocation profiler with the GC stopped.
 
 ## 1. Critical bugs (fixed)

@@ -2,6 +2,22 @@ What changed in each version of Rummage, newest first, written in plain language
 Setting names are quoted exactly as they appear in the addon's settings window.
 Every release is checked with an automated test suite before publishing.
 
+## 1.30.4 - 2026-12-17
+
+- Checked against the current WoW: Forever build, 1.60.1.71427.
+  The interface number did not change, so no game update was needed.
+- Repair a damaged daily gold history when settings load. Entries that
+  are not a day and an amount are dropped, and the history is trimmed
+  to the newest 90 days, the same limit used when recording. Before,
+  a damaged history could stop the gold report from working.
+- Fix `tooltip:` searches missing items whose tooltip text had not
+  loaded yet. The empty result was remembered for the whole session;
+  now the search waits until the text is really there.
+- The offline test suite was re-run in full against this version and
+  the audit report (AUDIT.md) now says which of its results are new
+  and which were measured at 1.1.0.
+
+
 ## 1.30.3 - 2026-12-17
 
 - Report a problem from Settings > About, or type /rum report.

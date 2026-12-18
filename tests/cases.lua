@@ -782,6 +782,40 @@ test("gold history: one snapshot per day, deltas over 7 and 30 days", function()
   assert(#me.goldLog == n, "off must not record")
 end)
 
+test("sanitizer repairs a corrupted gold history and caps it on load", function()
+  local fat = {}
+  for i = 1, 120 do fat[#fat + 1] = { d = i, m = i } end
+  local env, R = boot(function(e)
+    e.RummageDB = {
+      chars = {
+        ["Bad-Realm"] = { goldLog = { { d = 10, m = 500 }, "junk", { d = "x", m = 1 }, { d = 11 }, 42, { d = 12.7, m = 900 } } },
+        ["Fat-Realm"] = { goldLog = fat },
+      },
+    }
+  end)
+  local bad = R.db.chars["Bad-Realm"]
+  assert(bad and #bad.goldLog == 2, "only well-formed entries survive")
+  assert(bad.goldLog[1].d == 10 and bad.goldLog[1].m == 500 and bad.goldLog[2].d == 12 and bad.goldLog[2].m == 900,
+    "days are floored, values kept")
+  local capped = R.db.chars["Fat-Realm"].goldLog
+  assert(#capped == 90 and capped[1].d == 31, "history is capped at 90 on load, oldest dropped first")
+  local rows = R.Extras:GoldReport()
+  assert(type(rows) == "table", "gold report must tolerate repaired histories")
+end)
+
+test("tooltip search does not cache a miss while item data is loading", function()
+  local env, R = boot()
+  local link = env.__addItem(0, 1, 801, 1, { name = "Late Relic", class = 2 })
+  R.Data:ScanInventory()
+  local id = R.ItemID(link)
+  local e = { id = id, link = link, count = 1, lname = "late relic", quality = 1, info = R.Items:Info(link) }
+  assert(R.Tooltip:SearchText(e) == "", "no tooltip data yet")
+  env.__items[id].tooltip = "Soulbound"
+  local text = R.Tooltip:SearchText(e)
+  assert(text and text:find("soulbound", 1, true), "loaded tooltip text must be found after an early miss")
+  assert(R.Search:Matches('tooltip:"soulbound"', e))
+end)
+
 test("sell hint: needs Auctionator, picks the better venue, tolerates junk", function()
   local env, R = boot()
   assert(R.Extras:SellHint("x") == nil, "no hint without Auctionator")
