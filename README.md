@@ -1,4 +1,21 @@
-# Rummage
+<p align="center"><img src="Rummage/Media/Logo.png" width="180" alt="Rummage logo"></p>
+
+<h1 align="center">Rummage</h1>
+<p align="center"><strong>Search and sort your bags and bank in one list for WoW: Forever.</strong></p>
+
+<div align="center">
+
+[English](README.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Italiano](docs/i18n/README.it.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Polski](docs/i18n/README.pl.md) · [日本語](docs/i18n/README.ja.md) · [简体中文](docs/i18n/README.zh-Hans.md)
+
+[![Release](https://img.shields.io/github/v/release/SeanShaffer88/Rummage?label=release)](https://github.com/SeanShaffer88/Rummage/releases/tag/v1.30.4) · [![Checks](https://github.com/SeanShaffer88/Rummage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SeanShaffer88/Rummage/actions/workflows/ci.yml) · [![Game](https://img.shields.io/badge/WoW-Forever%201.60.1-blue)](Rummage/README.md) · [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
+[Download ZIP](https://github.com/SeanShaffer88/Rummage/releases/download/v1.30.4/Rummage-1.30.4-forever.zip) · [Release notes](https://github.com/SeanShaffer88/Rummage/releases/tag/v1.30.4) · [SHA-256](https://github.com/SeanShaffer88/Rummage/releases/download/v1.30.4/SHA256SUMS.txt)
+
+</div>
+
+**Current release: 1.30.4.** Version 1.30.4 repairs damaged daily gold history and makes tooltip searches wait for text that has not loaded. Reviewed against Forever build 71427, interface 16001; this is not a claim of new live-client validation. Do not install beside SNRN’s same-folder Rummage (Smart Consumables). Use the Forever ZIP.
+
+The localized quick guides are machine-assisted and await native-language review. They do not imply a localized addon interface. The English documentation remains the detailed reference.
 
 Search and sort your bags and bank in a single list in WoW: Forever.
 
@@ -64,6 +81,8 @@ player guide in [Rummage/README.md](Rummage/README.md), and what changed in
 [Rummage/CHANGELOG.md](Rummage/CHANGELOG.md).
 
 ## Screenshots
+
+Existing reference screenshots illustrate the themes and settings; they are not claimed as new v1.30.4 captures.
 
 <table>
 <tr><th>List view — Forever (Blizzard) theme</th><th>List view — ElvUI theme</th></tr>
